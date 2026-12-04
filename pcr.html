@@ -88,6 +88,7 @@
 </div>
 
 <script src="ortak.js"></script>
+<script src="izle.js"></script>
 <script>
 (function(){
 const {fmt,num,esc,load,save}=Lab;
@@ -209,6 +210,8 @@ function update(){
     if(tiny.length)m.push(['warn',`${tiny.map(x=>esc(x.name)).join(', ')} tüpe 1 µL'den az giriyor, pipetlemesi hassas. Daha fazla reaksiyonluk hazırlamayı ya da stoğu seyreltmeyi düşün.`]);
   }
   $('msgs').innerHTML=m.map(x=>`<div class="msg ${x[0]}">${x[1]}</div>`).join('');
+  try{window.Iz&&Iz.degerler({ornek:r.samples,tekrar:r.reps,gen:r.genes,ntc:r.ntc,payYuzde:r.pct,reaksiyon:r.rxn,karisimReaksiyon:r.mixN,toplamHacim:r.total,
+    bilesenler:r.rows.map(x=>({ad:x.name,birReaksiyon:Number.isFinite(x.per)?+x.per.toFixed(2):null,tupe:Number.isFinite(x.mix)?+x.mix.toFixed(1):null,kalip:x.tpl,su:x.water}))})}catch(e){}
 }
 $('mix').addEventListener('change',e=>{const c=e.target.closest('[data-ck]');if(!c)return;st.checks[c.dataset.ck]=c.checked;persist();update()});
 $('uncheck').addEventListener('click',()=>{st.checks={};persist();update()});

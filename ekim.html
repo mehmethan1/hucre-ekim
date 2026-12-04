@@ -210,6 +210,7 @@ td:first-child{font-family:var(--sans);font-weight:600}
   </section>
 </div>
 
+<script src="izle.js"></script>
 <script>
 (function(){
 const COLORS=['--c1','--c2','--c3','--c4','--c5','--c6'];
@@ -357,6 +358,8 @@ function update(){
     el.innerHTML=h;return r;
   });
   summary();plates();
+  try{window.Iz&&Iz.degerler({kuyuBasi:WELLS,hatlar:state.lines.map((ln,i)=>{const r=results[i];return {hat:ln.name,ust:ln.sq[0],alt:ln.sq[MAXQ],toplamaMl:ln.tube,
+    hesaplandi:!!ln.shown,ortalama:r?+r.avg.toFixed(2):null,tuptenUl:r&&Number.isFinite(r.cellVol)?+r.cellVol.toFixed(1):null,mediumUl:r&&r.ok?+r.medVol.toFixed(1):null}})})}catch(e){}
 }
 function summary(){
   let h='<thead><tr><th>Hat</th><th>Toplam hücre</th><th>Kuyu: hücre</th><th>Kuyu: medium</th></tr></thead><tbody>';
