@@ -128,6 +128,12 @@ td:first-child{font-family:var(--sans);font-weight:600}
 .plate{display:grid;grid-template-columns:auto repeat(3,1fr);gap:8px;align-items:center;max-width:300px}
 .plate .rl,.plate .cl{font-family:var(--mono);font-size:.75rem;color:var(--muted);text-align:center}
 .well{aspect-ratio:1;max-width:100%;border-radius:50%;border:2px solid;display:grid;place-items:center;font-size:.72rem;font-weight:700;text-align:center;padding:4px;line-height:1.15;overflow-wrap:anywhere}
+.well.empty{border-style:dashed;border-color:var(--line);background:transparent}
+.plan-row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:500}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;padding:0;font-size:1.4rem;line-height:1}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper .num{min-width:2.2ch;text-align:center;font-size:1.3rem;font-weight:600}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 
@@ -149,8 +155,17 @@ td:first-child{font-family:var(--sans);font-weight:600}
     <span class="eyebrow">Hemositometre → kuyu ekimi</span>
     <h1>Sena'nın Ekim Hesabı</h1>
     <p>Her hat için hemositometrenin iki tarafında <strong>ortadaki büyük karede</strong> saydığın canlı hücreleri yaz. Kuyu başına ne kadar süspansiyon ve ne kadar medium koyacağın aşağıda çıkar.</p>
-    <p class="muted" style="font-size:.9rem">Plan: 4 hat × 3 kuyu, iki tane 6 kuyulu plaka. Kuyu başına 350.000 hücre, kuyunun toplamı 500 µL.</p>
+    <p class="muted" style="font-size:.9rem">Kuyu başına 350.000 hücre, kuyunun toplamı 500 µL.</p>
   </header>
+
+  <section class="panel plan">
+    <h2>Plan</h2>
+    <div class="plan-row"><span>Hat sayısı</span>
+      <div class="stepper"><button type="button" id="linesMinus" aria-label="Hat azalt">−</button><span class="num" id="linesVal" aria-live="polite"></span><button type="button" id="linesPlus" aria-label="Hat ekle">+</button></div></div>
+    <div class="plan-row"><span>Her hatta kuyu</span>
+      <div class="stepper"><button type="button" id="wellsMinus" aria-label="Kuyu azalt">−</button><span class="num" id="wellsVal" aria-live="polite"></span><button type="button" id="wellsPlus" aria-label="Kuyu ekle">+</button></div></div>
+    <p class="muted" style="font-size:.88rem" id="planText"></p>
+  </section>
 
   <div class="banner" id="exampleBanner" hidden>
     <span><strong>İlk karttaki sayılar örnek.</strong> Kendi sayımını yazınca ya da temizleyince bu uyarı kaybolur.</span>
@@ -188,10 +203,12 @@ td:first-child{font-family:var(--sans);font-weight:600}
 
 <script>
 (function(){
-const COLORS=['--c1','--c2','--c3','--c4'];
+const COLORS=['--c1','--c2','--c3','--c4','--c5','--c6'];
 const DEFAULT_LINES=['CCLP','R-CCLP','HuCCT','R-HuCCT'];
 const STORE='sena-ekim-v4';
-const CELLS=350000, VOL=500, WELLS=3, F=10000, MAXQ=9; // sq: 1. taraf = sq[0], 2. taraf = sq[9]
+const CELLS=350000, VOL=500, F=10000, MAXQ=9; // sq: 1. taraf = sq[0], 2. taraf = sq[9]
+const MAX_LINES=6, MAX_WELLS=12;
+let WELLS=3;
 const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
 const parse=v=>{if(v==null)return NaN;const s=String(v).trim().replace(/\./g,'').replace(',', '.');if(s==='')return NaN;return Number(s)};
 const parseDec=v=>{if(v==null)return NaN;const s=String(v).trim().replace(',', '.');if(s==='')return NaN;return Number(s)};
@@ -205,13 +222,18 @@ function defaults(){
 }
 let state;
 try{state=JSON.parse(localStorage.getItem(STORE))}catch(e){state=null}
-if(!state||!Array.isArray(state.lines)||state.lines.length<4)state=defaults();
+if(!state||!Array.isArray(state.lines)||state.lines.length<1)state=defaults();
 state.settings=state.settings||{};
-state.lines=state.lines.slice(0,4);
-state.lines.forEach((l,i)=>{
-  if(!l.name)l.name=DEFAULT_LINES[i];
+state.lines=state.lines.slice(0,MAX_LINES);
+if(!Array.isArray(state.removed))state.removed=[];
+state.wells=Math.min(MAX_WELLS,Math.max(1,parseInt(state.wells)||3));
+WELLS=state.wells;
+function fixLine(l,i){
+  if(l.name==null||l.name==='')l.name=DEFAULT_LINES[i]||('Hat '+(i+1));
   if(!l.sq||l.sq.length<MAXQ*2){const o=l.sq||[];const s=Array(MAXQ*2).fill('');s[0]=o[0]??'';s[MAXQ]=o[4]??'';l.sq=s}
-});
+  if(l.tube==null)l.tube='2';
+}
+state.lines.forEach(fixLine);
 // sade sürüme geçiş: eski varsayılan 6 mL → 2 mL (bir kez)
 // eski "hazır ayar" butonu ilk iki hattı HuCCT-1 / HuCCT-1-R yapıyordu; sade planda bunlar CCLP / R-CCLP (bir kez)
 if(!state.settings.simpleV2){if(state.lines[0].name==='HuCCT-1')state.lines[0].name='CCLP';if(state.lines[1].name==='HuCCT-1-R')state.lines[1].name='R-CCLP';state.settings.simpleV2=1}
@@ -220,7 +242,9 @@ function save(){try{localStorage.setItem(STORE,JSON.stringify(state))}catch(e){}
 
 // kartlar
 const cardsEl=document.getElementById('cards');
-const refs=[];
+let refs=[];
+function renderCards(){
+cardsEl.innerHTML='';refs=[];
 state.lines.forEach((ln,i)=>{
   const c=document.createElement('article');c.className='card';
   c.innerHTML=`
@@ -244,6 +268,37 @@ state.lines.forEach((ln,i)=>{
   const t=c.querySelector('#t'+i);t.value=ln.tube;t.addEventListener('input',()=>{ln.tube=t.value;touch(i);save();update()});
   refs.push(c.querySelector('#r'+i));
 });
+}
+renderCards();
+
+// plan: hat sayısı ve hat başına kuyu
+function planUI(){
+  const n=state.lines.length;
+  document.getElementById('linesVal').textContent=n;
+  document.getElementById('wellsVal').textContent=WELLS;
+  document.getElementById('linesMinus').disabled=n<=1;
+  document.getElementById('linesPlus').disabled=n>=MAX_LINES;
+  document.getElementById('wellsMinus').disabled=WELLS<=1;
+  document.getElementById('wellsPlus').disabled=WELLS>=MAX_WELLS;
+  const p=plateCount();
+  document.getElementById('planText').textContent=`${n} hat × ${WELLS} kuyu = ${n*WELLS} kuyu · ${p} tane 6 kuyulu plaka`;
+}
+document.getElementById('linesMinus').addEventListener('click',()=>{
+  if(state.lines.length<=1)return;
+  state.removed.push(state.lines.pop()); // silinen hat saklanır, + ile geri gelir
+  save();renderCards();planUI();update();
+});
+document.getElementById('linesPlus').addEventListener('click',()=>{
+  if(state.lines.length>=MAX_LINES)return;
+  const i=state.lines.length;
+  const l=state.removed.pop()||{name:DEFAULT_LINES[i]||('Hat '+(i+1))};
+  fixLine(l,i);state.lines.push(l);
+  save();renderCards();planUI();update();
+  const nm=document.getElementById('n'+i);if(nm)nm.scrollIntoView({block:'center'});
+});
+function setWells(w){WELLS=state.wells=Math.min(MAX_WELLS,Math.max(1,w));save();planUI();update()}
+document.getElementById('wellsMinus').addEventListener('click',()=>setWells(WELLS-1));
+document.getElementById('wellsPlus').addEventListener('click',()=>setWells(WELLS+1));
 function touch(i){state.lines[i].shown=false;if(i===0&&state.example){state.example=false;banner()}}
 cardsEl.addEventListener('click',e=>{const b=e.target.closest('.calc-btn');if(!b)return;const i=+b.dataset.i;
   state.lines[i].shown=true;save();update();refs[i].scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
@@ -269,7 +324,7 @@ function calc(ln){
   if(!(tube>0))msgs.push(['bad','Hesap için "Hücreleri topladığın hacim" kutusunu doldur.']);
   else if(cellVol>VOL)msgs.push(['bad',`Süspansiyon çok seyreltik: bir kuyuya ${fmt(cellVol,0)} µL gerekiyor, bu kuyunun toplamını (500 µL) aşıyor. Hücreleri santrifüjleyip daha az mediumda topla, sonra yeniden say.`]);
   else if(cellVol<2)msgs.push(['warn',`Kuyu başı ${fmt(cellVol,1)} µL çok az, pipetlemesi zor. Süspansiyonu önce seyrelt.`]);
-  if(Number.isFinite(total))msgs.push(total<need?['bad',`Tüpte toplam ${fmt(total)} hücre var, 3 kuyu için ${fmt(need)} gerekiyor. Yetmiyor.`]:['ok',`Tüpte toplam ${fmt(total)} hücre var, 3 kuyu için ${fmt(need)} gerekiyor. Yeterli.`]);
+  if(Number.isFinite(total))msgs.push(total<need?['bad',`Tüpte toplam ${fmt(total)} hücre var, ${WELLS} kuyu için ${fmt(need)} gerekiyor. Yetmiyor.`]:['ok',`Tüpte toplam ${fmt(total)} hücre var, ${WELLS} kuyu için ${fmt(need)} gerekiyor. Yeterli.`]);
   return {sides,avg,tube,total,cellMl,cellVol,medVol,msgs,ok:cellVol<=VOL};
 }
 function pourHTML(a,b){return `<div class="pour"><div class="part"><span class="big">${a}</span><span class="lbl">hücre süspansiyonu</span></div><span class="plus">+</span><div class="part"><span class="big">${b}</span><span class="lbl">medium</span></div></div>`}
@@ -281,7 +336,7 @@ function update(){
     if(!r){el.innerHTML='<p class="empty">Orta kare sayılarını gir, sonra "Medium\'u hesapla"ya bas.</p>';return null}
     if(!ln.shown){el.innerHTML=`<button type="button" class="primary calc-btn" data-i="${i}">Medium'u hesapla</button>`;return null}
     const a=fmt(r.avg,1);
-    let h=`<div class="recipe main"><span class="title">Kuyu başı (3 kuyu)</span>
+    let h=`<div class="recipe main"><span class="title">Kuyu başı (${WELLS} kuyu)</span>
       <div class="steps">
         <div class="step"><span class="sk">1. Ortalama</span><span class="sv">${r.sides.length===2?'('+fmt(r.sides[0])+' + '+fmt(r.sides[1])+') ÷ 2 = ':''}<strong>${a}</strong></span></div>
         <div class="step"><span class="sk">2. Tüpten ne kadar alınacak</span><span class="sv">350.000 ÷ (${a} × 10.000 × ${r.tube>0?fmt(r.tube,1):'?'}) = ${fmt(r.cellMl,4)} mL = <strong>${fmt(r.cellVol,1)} µL</strong></span></div>
@@ -300,18 +355,30 @@ function summary(){
     h+=`<tr><td>${esc(ln.name)}</td>`+(r&&r.ok?`<td>${Number.isFinite(r.total)?fmt(r.total):'–'}</td><td>${fmt(r.cellVol,1)} µL</td><td>${fmt(r.medVol,1)} µL</td>`:`<td colspan="3" style="text-align:left;font-family:var(--sans);color:var(--muted)">${r?'Süspansiyon çok seyreltik':'Henüz hesaplanmadı'}</td>`)+'</tr>'});
   document.getElementById('sumTable').innerHTML=h+'</tbody>';
 }
-// fotoğraftaki gibi: 1. plaka CCLP (A) / R-CCLP (B), 2. plaka HuCCT (A) / R-HuCCT (B)
+// 6 kuyulu plakalar (2 sıra × 3): her hat yeni bir sıradan başlar, 3'ten fazla kuyuysa alt sıraya taşar.
+// 4 hat × 3 kuyuda eskisi gibi: 1. plaka CCLP (A) / R-CCLP (B), 2. plaka HuCCT (A) / R-HuCCT (B)
+function plateRows(){
+  const rows=[];
+  state.lines.forEach((ln,li)=>{for(let k=0;k<WELLS;k+=3)rows.push({li,n:Math.min(3,WELLS-k)})});
+  return rows;
+}
+function plateCount(){return Math.ceil(plateRows().length/2)}
 function plates(){
-  document.getElementById('plates').innerHTML=[[0,1],[2,3]].map((pair,p)=>{
+  const rows=plateRows(),out=[];
+  for(let p=0;p*2<rows.length;p++){
     let h='<span></span>'+[1,2,3].map(c=>`<span class="cl">${c}</span>`).join('');
-    pair.forEach((li,r)=>{h+=`<span class="rl">${'AB'[r]}</span>`;
-      for(let c=0;c<3;c++)h+=`<span class="well" style="border-color:var(${COLORS[li]});background:color-mix(in srgb,var(${COLORS[li]}) 22%,transparent);color:var(--fg)">${esc(state.lines[li].name)}</span>`});
-    return `<div class="plate-box"><span class="eyebrow">${p+1}. plaka (6 kuyulu)</span><div class="plate">${h}</div></div>`;
-  }).join('');
+    for(let r=0;r<2;r++){const row=rows[p*2+r];h+=`<span class="rl">${'AB'[r]}</span>`;
+      for(let c=0;c<3;c++){
+        if(row&&c<row.n){const li=row.li;h+=`<span class="well" style="border-color:var(${COLORS[li]});background:color-mix(in srgb,var(${COLORS[li]}) 22%,transparent);color:var(--fg)">${esc(state.lines[li].name)}</span>`}
+        else h+='<span class="well empty"></span>';
+      }}
+    out.push(`<div class="plate-box"><span class="eyebrow">${p+1}. plaka (6 kuyulu)</span><div class="plate">${h}</div></div>`);
+  }
+  document.getElementById('plates').innerHTML=out.join('');
 }
 
 document.getElementById('copyBtn').addEventListener('click',()=>{
-  let s='Ekim hesabı (350.000 hücre/kuyu, 500 µL, 3 kuyu/hat)\n';
+  let s=`Ekim hesabı (350.000 hücre/kuyu, 500 µL, ${WELLS} kuyu/hat)\n`;
   state.lines.forEach((ln,i)=>{const r=results[i];
     if(!r){s+=`${ln.name}: hesaplanmadı\n`;return}
     if(!r.ok){s+=`${ln.name}: süspansiyon çok seyreltik\n`;return}
@@ -325,7 +392,7 @@ const resetArea=document.getElementById('resetArea');
 function showReset(){
   resetArea.innerHTML='<button id="resetBtn">Tüm sayımları sıfırla</button>';
   document.getElementById('resetBtn').addEventListener('click',()=>{
-    resetArea.innerHTML='<div class="confirm"><span>Dört hattın sayımları silinsin mi?</span><button class="primary" id="yes">Evet, sıfırla</button><button id="no">Vazgeç</button></div>';
+    resetArea.innerHTML='<div class="confirm"><span>Tüm hatların sayımları silinsin mi?</span><button class="primary" id="yes">Evet, sıfırla</button><button id="no">Vazgeç</button></div>';
     document.getElementById('no').onclick=showReset;
     document.getElementById('yes').onclick=()=>{
       state.lines.forEach((l,i)=>{l.sq=Array(MAXQ*2).fill('');l.shown=false;[0,MAXQ].forEach(j=>document.getElementById(`q${i}_${j}`).value='')});
@@ -333,7 +400,7 @@ function showReset(){
     };
   });
 }
-showReset();banner();save();update();
+showReset();banner();planUI();save();update();
 })();
 </script>
 </body>
