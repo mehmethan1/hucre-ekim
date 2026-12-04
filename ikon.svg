@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 0,5 mL eppendorf tüpü: kapağı açık, menteşeli -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a50c0"/>
+      <stop offset="1" stop-color="#2c3088"/>
+    </linearGradient>
+    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#e6e9ff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#c9cdf5" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff9ec4"/>
+      <stop offset="1" stop-color="#e2558f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 266) scale(1.12) translate(-256 -266) rotate(-14 256 270)">
+    <!-- menteşe şeridi -->
+    <path d="M192 146 C170 138 160 122 166 106" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+    <!-- açık kapak -->
+    <g transform="rotate(-38 176 96)">
+      <rect x="116" y="80" width="104" height="30" rx="10" fill="#ffffff"/>
+      <rect x="130" y="108" width="76" height="16" rx="5" fill="#dfe2fb"/>
+    </g>
+    <!-- ağız halkası -->
+    <rect x="186" y="140" width="140" height="34" rx="10" fill="#ffffff"/>
+    <!-- gövde: düz kısım + konik uç -->
+    <path d="M200 172 H312 V300 L268 432 Q256 456 244 432 L200 300 Z" fill="url(#tube)" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+    <!-- sıvı -->
+    <path d="M206 262 H306 V300 L265 424 Q256 442 247 424 L206 300 Z" fill="url(#liq)"/>
+    <path d="M206 262 H306" stroke="#ffd2e4" stroke-width="5"/>
+    <!-- çizgiler -->
+    <path d="M286 200 H306 M292 226 H306" stroke="#6a70d0" stroke-width="5" stroke-linecap="round"/>
+    <!-- parlama -->
+    <path d="M216 186 V292" stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".8"/>
+  </g>
+</svg>
