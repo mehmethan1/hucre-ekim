@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mikrodalga fırın (agaroz eritme) · Sena'nın Lab Kiti</title>
+<meta name="description" content="Laboratuvar mikrodalga fırını üç boyutlu: agaroz jelin eritilmesi, güç ve süre, taşma tehlikesi ve kullanım adımları">
+<meta name="theme-color" content="#141826">
+<link rel="icon" type="image/svg+xml" href="ikon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Sena'nın Lab Kiti">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{padding:0}
+.app{display:grid;grid-template-columns:1fr;min-height:100svh}
+.stage{position:sticky;top:0;height:54svh;min-height:300px;background:radial-gradient(120% 90% at 50% 25%,#262e44 0%,#121624 72%);overflow:hidden;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.side{padding:18px 16px calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;max-width:640px;width:100%;margin:0 auto}
+@media (min-width:960px){
+  .app{grid-template-columns:1fr 410px;height:100svh}
+  .stage{height:100svh}
+  .side{overflow:auto;max-width:none;border-left:1px solid var(--line)}
+}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.crumb{font-size:.82rem;color:#aab1c7}
+.crumb a{color:#aab1c7;text-decoration:none}
+.crumb a:hover{color:#fff}
+.crumb b{color:#fff;font-weight:600}
+.hint{font-size:.72rem;color:#8890a8;margin-top:3px}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sbtn{background:rgba(18,22,36,.85);border:1px solid #363d55;color:#e9ebf5;font-size:.8rem;min-height:34px;padding:5px 11px;border-radius:8px}
+.sbtn[aria-pressed="true"]{background:#9fa4ff;color:#12142a;border-color:#9fa4ff}
+.readout{position:absolute;right:10px;bottom:10px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto auto;gap:3px 18px;font-size:.75rem;color:#9aa0b8;pointer-events:none}
+.readout b{font-family:var(--mono);color:#fff;text-align:right;font-weight:600}
+.steppill{position:absolute;left:10px;bottom:10px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 12px;color:#fff;font-size:.85rem;font-weight:500;max-width:calc(100% - 190px);pointer-events:none}
+.steppill b{font-family:var(--mono);color:#f2b84b;font-size:.78rem;margin-right:6px}
+.tags{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:0;cursor:pointer;pointer-events:auto;transform:translate(-13px,-13px)}
+.hs i{width:26px;height:26px;border-radius:50%;background:#10131e;color:#fff;border:2px solid #f2b84b;font:700 .75rem var(--mono);display:grid;place-items:center;font-style:normal}
+.hs.on i{background:#f2b84b;color:#10131e}
+.hs span{background:#10131e;color:#fff;font-size:.74rem;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;display:none}
+.hs.on span{display:block}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,0);background:rgba(14,17,28,.88);border:1px solid #363d55;color:#dfe3f0;font-size:.72rem;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.yukleniyor{position:absolute;inset:0;display:grid;place-items:center;color:#8890a8;font-size:.9rem}
+
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.specs div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.specs dt{font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.specs dd{margin:2px 0 0;font-size:.86rem;font-weight:600}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{border:0;background:transparent;min-height:38px;border-radius:7px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.plist{display:flex;flex-direction:column;gap:4px}
+.plist button{justify-content:flex-start;gap:10px;border:1px solid transparent;background:transparent;font-weight:500;min-height:40px;padding:6px 8px}
+.plist button:hover{background:var(--surface-2)}
+.plist button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border-color:transparent}
+.no{width:24px;height:24px;border-radius:50%;border:2px solid #d99a1e;font:700 .72rem var(--mono);display:grid;place-items:center;flex:none}
+.plist button[aria-pressed="true"] .no{background:#f2b84b;border-color:#f2b84b;color:#10131e}
+.pinfo{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.pinfo p{font-size:.92rem}
+.pinfo .ek{color:var(--muted);font-size:.86rem}
+.dene-row{display:flex;align-items:center;gap:12px}
+.dene-row input[type=range]{flex:1;accent-color:var(--accent);height:28px}
+.dene-row .v{font-family:var(--mono);font-weight:600;min-width:2ch;text-align:right}
+.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-family:var(--mono);margin-top:-6px}
+#bas{touch-action:none;user-select:none;-webkit-user-select:none}
+#bas.basili{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.steps button{width:100%;justify-content:flex-start;gap:10px;border:1px solid transparent;background:transparent;font-weight:500;min-height:40px;padding:6px 8px;text-align:left}
+.steps button:hover{background:var(--surface-2)}
+.steps button[aria-current="step"]{background:var(--accent-soft)}
+.steps .no{border-color:var(--line);color:var(--muted)}
+.steps button[aria-current="step"] .no{border-color:#f2b84b;background:#f2b84b;color:#10131e}
+.steps .ok .no{border-color:var(--ok);background:var(--ok);color:var(--surface)}
+.sdesc{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.ctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}
+.ctl2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.habits{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+@media (max-width:640px){.hint{display:none}.steppill{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));max-width:calc(100% - 20px)}}
+.lbl-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+.ovl{position:absolute;left:10px;top:calc(58px + env(safe-area-inset-top,0px));width:250px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 10px 6px;pointer-events:none;color:#dfe3f0}
+.ovl .t{font-size:.7rem;color:#9aa0b8;text-transform:uppercase;letter-spacing:.07em;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.ovl .t b{color:#f2b84b;font-family:var(--mono);letter-spacing:0;text-transform:none}
+.ovl canvas{display:block;width:100%;height:auto;margin-top:4px;border-radius:6px}
+.ovl .k{font-size:.72rem;margin-top:3px;min-height:1.2em}
+.warnbox{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#b3261e;color:#fff;font-size:.8rem;font-weight:600;padding:6px 12px;border-radius:8px;pointer-events:none;white-space:nowrap}
+@media (max-width:640px){.ovl{top:auto;bottom:10px;width:min(46vw,200px)}.ovl .k{display:none}.warnbox{top:auto;bottom:100px;white-space:normal;width:80%;text-align:center}}
+
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="yukleniyor" id="yuk">3D model yükleniyor…</div>
+    <div class="tags" id="tags"></div>
+    <div class="top">
+      <div>
+        <div class="crumb"><a href="index.html">Lab Kiti</a> › <a href="cihazlar.html">Cihazlar</a> › <b>Mikrodalga</b></div>
+        <div class="hint" id="hint">Sürükle: döndür · İki parmak / tekerlek: yakınlaştır · Numaraya dokun: açıklama</div>
+      </div>
+      <div class="tbtns">
+        <button type="button" class="sbtn" id="ic" aria-pressed="false" hidden>İç yapı</button>
+        <button type="button" class="sbtn" id="sifirla">Görünümü sıfırla</button>
+      </div>
+    </div>
+
+    <div class="warnbox" id="uyari" hidden></div>
+    <div class="steppill" id="pill" hidden></div>
+    <div class="readout" id="readout" aria-live="off"></div>
+  </div>
+
+  <div class="side">
+    <header>
+      <span class="eyebrow">Isıtma ve soğutma</span>
+      <h1>Mikrodalga fırın</h1>
+      <p>Laboratuvarda en çok agaroz jel hazırlamak için kullanılır: tampona katılan agaroz tozu kaynayana kadar ısıtılınca erir ve bulanık karışım berraklaşır. İşin püf noktası taşırmadan, kısa aralıklarla ısıtmaktır.</p>
+    </header>
+
+    <dl class="specs" style="margin:0">
+      <div><dt>Güç</dt><dd>%30 – %100 (≈ 800 W)</dd></div>
+      <div><dt>Tipik</dt><dd>100 mL, 1–2 dk</dd></div>
+      <div><dt>Kap</dt><dd>Erlen, gevşek kapaklı</dd></div>
+    </dl>
+
+    <div class="seg" role="group" aria-label="Bölüm">
+      <button type="button" data-tab="parts" aria-pressed="true">Parçalar</button>
+      <button type="button" data-tab="use" aria-pressed="false">Kullanım</button>
+    </div>
+
+    <section id="t-parts" class="panel" aria-label="Parçalar">
+      <div class="plist" id="plist"></div>
+      <div class="pinfo" aria-live="polite">
+        <h3 id="p-ad"></h3>
+        <p id="p-yazi"></p>
+        <p class="ek" id="p-ek"></p>
+      </div>
+    </section>
+
+    <section id="t-dene" class="panel" aria-label="Dene">
+      <h2>Dene</h2>
+      <div class="grid2">
+        <div><span class="lbl">Kapak</span>
+          <div class="seg" role="group" aria-label="Kapak" id="kapak" style="margin-top:4px"><button type="button" data-v="1">Açık</button><button type="button" data-v="0">Kapalı</button></div></div>
+        <div><span class="lbl">Çalıştır</span>
+          <div class="seg" role="group" aria-label="Çalıştır" id="calis" style="margin-top:4px"><button type="button" data-v="1">Başlat</button><button type="button" data-v="0">Durdur</button></div></div>
+      </div>
+      <div class="grid2">
+        <div><span class="lbl">Güç</span>
+          <div class="seg" role="group" aria-label="Güç" id="guc" style="margin-top:4px"><button type="button" data-v="0.3">%30</button><button type="button" data-v="0.5">%50</button><button type="button" data-v="1">%100</button></div></div>
+        <div><span class="lbl">Süre</span>
+          <div class="seg" role="group" aria-label="Süre" id="sure" style="margin-top:4px"><button type="button" data-v="30">30 s</button><button type="button" data-v="60">1 dk</button><button type="button" data-v="120">2 dk</button></div></div>
+      </div>
+      <div class="grid2">
+        <div><span class="lbl">Erlen</span>
+          <div class="seg" role="group" aria-label="Erlen" id="cal" style="margin-top:4px"><button type="button" data-v="1">Çalkala</button><button type="button" data-v="0">Yeni karışım</button></div></div>
+        <div><span class="lbl">Zaman</span>
+          <div class="seg" role="group" aria-label="Zaman" id="zaman" style="margin-top:4px"><button type="button" data-v="1">1×</button><button type="button" data-v="4">4×</button></div></div>
+      </div>
+      <p class="muted small" id="dene-not"></p>
+    </section>
+
+    <section id="t-nasil" class="panel" aria-label="Nasıl çalışır">
+      <h2>Nasıl çalışır</h2>
+      <p>Mikrodalgalar sıvıdaki su moleküllerini sürekli döndürüp titreştirir; bu hareket ısıya dönüşür. Isınma kabın içinden başlar ve eşit değildir, bu yüzden arada çalkalamak gerekir. Döner tabla da sıcak ve soğuk noktaları dengelemek içindir.</p>
+      <p>Agaroz tozu soğuk tamponda çözünmez, bulanık bir karışım olarak durur. Kaynama noktasına yaklaşınca zincirleri açılır ve çözünür: karışım berraklaşır, içinde parlak "mercek" gibi görünen erimemiş taneler kalmamalıdır. Soğuyunca zincirler birbirine bağlanır ve jel oluşur.</p>
+      <p>Agaroz çözeltisi koyulaştıkça kabarcıklar yüzeyden kolay kaçamaz; tam güçte kaynarken bir anda köpürüp taşabilir. Çok ısınmış sıvı ise çalkalandığı an fışkırabilir. Bu yüzden kısa aralıklarla ısıtıp, ısıya dayanıklı eldivenle tutup dikkatle çalkalamak gerekir.</p>
+    </section>
+
+    <section id="t-use" class="panel" aria-label="Kullanım" hidden>
+      <ol class="steps" id="steps"></ol>
+      <div class="sdesc" id="sdesc" aria-live="polite"></div>
+      <div class="ctl">
+        <button type="button" id="onceki">‹ Önceki</button>
+        <button type="button" class="primary" id="oynat">Adımı oynat</button>
+        <button type="button" id="sonraki">Sonraki ›</button>
+      </div>
+      <div class="ctl2">
+        <button type="button" id="tumu">Tümünü oynat</button>
+        <button type="button" id="bastan">Baştan al</button>
+      </div>
+      <label class="check"><input type="checkbox" id="takip" checked><span>Kamera adımı izlesin</span></label>
+      <div>
+        <span class="lbl">Oynatma hızı</span>
+        <div class="seg" role="group" aria-label="Oynatma hızı" id="phiz" style="margin-top:4px">
+          <button type="button" data-v="0.6" aria-pressed="false">Yavaş</button>
+          <button type="button" data-v="1" aria-pressed="true">Normal</button>
+          <button type="button" data-v="1.8" aria-pressed="false">Hızlı</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-iyi" class="panel" aria-label="İyi alışkanlıklar" hidden>
+      <h2>İyi alışkanlıklar</h2>
+      <ul class="habits">
+        <li>Kabın hacmi sıvının en az 3–4 katı olsun (100 mL için 250–500 mL erlen); kapağı sıkma, gevşek bırak.</li>
+        <li>Kısa aralıklarla ısıt (30–45 s), aralarda çıkarıp yavaşça çalkala.</li>
+        <li>Kaynamaya başladığını görünce hemen durdur; taşmaya bırakma.</li>
+        <li>Sıcak erleni ısıya dayanıklı eldivenle tut, yüzünü ağzından uzak tut; çok ısınmış sıvı çalkalanınca fışkırabilir.</li>
+        <li>Taneler kalmayıp karışım tamamen berraklaşınca bitti; buharlaşan suyu distile suyla tamamlayabilirsin.</li>
+        <li>Etidyum bromür ya da başka boya ekleyeceksen jel 55–60 °C'ye soğuduktan sonra ekle.</li>
+        <li>Metal, alüminyum folyo ya da metal kapak koyma. Taşan agarozu hemen sil; kuruyunca zor çıkar.</li>
+      </ul>
+    </section>
+
+    <footer class="muted small" style="text-align:center;margin-top:8px">© 2026 SenanınLabKiti. Tüm hakları saklıdır.</footer>
+  </div>
+</div>
+
+<script src="izle.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $=s=>document.querySelector(s);
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const V2=(x,y)=>new THREE.Vector2(x,y);
+const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp;
+const approach=(c,t,rate,dt)=>c+(t-c)*(1-Math.exp(-rate*dt));
+
+/* ---------- Sahne ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);$('#yuk').remove();
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.55;
+const camera=new THREE.PerspectiveCamera(34,1,0.02,80);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=0.5;controls.maxDistance=7;controls.maxPolarAngle=1.52;
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1c2030,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.7);
+sun.position.set(2.2,4.2,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:0.5,far:14});
+sun.shadow.bias=-0.0006;sun.shadow.radius=5;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(3.4,72),new THREE.MeshStandardMaterial({color:0x3a4357,roughness:.92}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function sceneScale(s){floor.scale.setScalar(s);sun.position.set(2.2*s,4.2*s,3*s);
+  Object.assign(sun.shadow.camera,{left:-2.6*s,right:2.6*s,top:2.6*s,bottom:-2.6*s,near:0.5*s,far:14*s});sun.shadow.camera.updateProjectionMatrix();
+  controls.minDistance=0.5*s;controls.maxDistance=7*s;}
+
+/* ---------- Yardımcılar ---------- */
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o));
+const glassMat=(o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xe9eff8,roughness:.08,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false},o));
+const RB=(w,h,d,r=0.02)=>new RoundedBoxGeometry(w,h,d,3,Math.max(0.0005,Math.min(r,w/2-.001,h/2-.001,d/2-.001)));
+const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const CY=(rt,rb,h,s=32)=>new THREE.CylinderGeometry(rt,rb,h,s);
+const LA=(pts,s=40)=>new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),s);
+const dev=new THREE.Group();scene.add(dev);
+const useG=new THREE.Group();useG.visible=false;scene.add(useG);
+function M(g,m,x=0,y=0,z=0,parent=dev){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+function G(x=0,y=0,z=0,parent=dev){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+const partMeshes={};
+function tag(o,p){o.traverse(m=>{if(m.isMesh){m.userData.part=p;(partMeshes[p]||=[]).push(m)}});return o}
+const FONT=(px,w=600,mono=false)=>`${w} ${px}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans",system-ui,sans-serif'}`;
+// yüzeye yazı/çizim: çizim koordinatları 100 birim = 1 dünya birimi
+function canvasPlane(w,h,ppu,draw,lit=true){
+  const cv=document.createElement('canvas');cv.width=Math.round(w*ppu);cv.height=Math.round(h*ppu);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const m=lit?new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.6,depthWrite:false}):new THREE.MeshBasicMaterial({map:tex,toneMapped:false,transparent:true});
+  m.userData.noGlow=true;
+  const ms=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
+  const redraw=()=>{const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.scale(ppu/100,ppu/100);draw(c,w*100,h*100);tex.needsUpdate=true};
+  redraw();document.fonts&&document.fonts.ready.then(redraw);
+  return {mesh:ms,redraw,mat:m,canvas:cv};
+}
+function path(pts,k){const n=pts.length-1;if(k<=0)return pts[0].clone();if(k>=n)return pts[n].clone();
+  const i=Math.floor(k),f=k-i,e=f<.5?2*f*f:1-(-2*f+2)**2/2;return pts[i].clone().lerp(pts[i+1],e)}
+// kap: prof = dış duvar [[r,y],...] dipten ağza; sıvı seviyesi ve girdap çukuru ayarlanır
+function vessel(prof,o={}){
+  const t=o.t??0.006,g=new THREE.Group();
+  const body=new THREE.Mesh(LA(prof,o.seg||40),o.mat||glassMat({opacity:o.opacity??0.3}));body.renderOrder=2;g.add(body);
+  const liqMat=new THREE.MeshStandardMaterial({color:o.col??0x8fb6ff,transparent:true,opacity:o.liqOpacity??0.85,roughness:.15,side:THREE.DoubleSide});
+  const liq=new THREE.Mesh(new THREE.BufferGeometry(),liqMat);liq.renderOrder=1;g.add(liq);
+  const rIn=y=>{if(y<=prof[0][1])return 0.001;for(let i=1;i<prof.length;i++){if(y<=prof[i][1]){const a=prof[i-1],b=prof[i],f=(y-a[1])/Math.max(1e-6,b[1]-a[1]);return Math.max(0.001,a[0]+(b[0]-a[0])*f-t)}}return Math.max(0.001,prof[prof.length-1][0]-t)};
+  const y0=prof[0][1]+t;let key='';
+  function set(level,depth=0){const k=level.toFixed(4)+'|'+depth.toFixed(4);if(k===key)return;key=k;
+    if(level<=y0+0.002){liq.visible=false;return}liq.visible=true;
+    const hw=level+depth*0.5,Rw=rIn(hw),pts=[V2(0.001,y0)];
+    for(let i=1;i<=14;i++){const y=y0+(hw-y0)*i/14;pts.push(V2(rIn(y),y))}
+    for(let i=1;i<=10;i++){const r=Rw*(1-i/10);pts.push(V2(Math.max(r,0.001),Math.max(y0+0.002,level+depth*((r/Rw)**2-0.5))))}
+    liq.geometry.dispose();liq.geometry=new THREE.LatheGeometry(pts,28)}
+  return {g,body,liq,set,rIn};
+}
+// 1,5 mL mikrotüp (orijin uçta, boy 0.47 × s)
+function microtube(s=1,o={}){
+  const v=vessel([[0.004,0],[0.02,0.02],[0.05,0.17],[0.058,0.2],[0.058,0.44],[0.072,0.45],[0.072,0.47],[0.06,0.47]],{col:o.col??0x8fb6ff,opacity:0.34});
+  const pivot=new THREE.Group();pivot.position.set(-0.078,0.47,0);v.g.add(pivot);
+  const cm=new THREE.MeshPhysicalMaterial({color:o.cap??0xf1f4fa,roughness:.2,transparent:true,opacity:.85});
+  const c1=new THREE.Mesh(CY(0.07,0.07,0.024,28),cm);c1.position.set(0.078,0.014,0);pivot.add(c1);
+  const c2=new THREE.Mesh(CY(0.055,0.053,0.035,24),cm);c2.position.set(0.078,-0.012,0);pivot.add(c2);
+  const c3=new THREE.Mesh(BX(0.03,0.012,0.03),cm);c3.position.set(0,0.004,0);pivot.add(c3);
+  v.g.scale.setScalar(s);v.cap=pivot;v.setCap=k=>pivot.rotation.z=k*2;v.set(o.level??0.25);
+  return v;
+}
+const S={tab:'parts',sel:1,cur:0,doneSteps:new Set(),pspeed:1,ic:false};
+const uyari=$('#uyari');function warn(t){if(t){if(uyari.textContent!==t)uyari.textContent=t;uyari.hidden=false}else uyari.hidden=true}
+
+/* ---------- Animasyon ---------- */
+let runId=0,seq=0;const anims=[];
+const ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2;
+function tw(ms,fn){const id=runId;return new Promise(res=>anims.push({id,ms:Math.max(1,ms/S.pspeed),fn,res,t0:performance.now()}))}
+function runAnims(now){for(let i=anims.length-1;i>=0;i--){const a=anims[i];
+  if(a.id!==runId){anims.splice(i,1);a.res(false);continue}
+  const k=Math.min(1,(now-a.t0)/a.ms);a.fn&&a.fn(ease(k));if(k>=1){anims.splice(i,1);a.res(true)}}}
+const tween=(key,to,ms)=>{const from=S[key];return tw(ms,k=>S[key]=from+(to-from)*k)};
+// art arda: seqRun([()=>tween(..), ...]) — biri iptal olursa durur
+async function chain(...fs){for(const f of fs){if(!await f())return false}return true}
+
+/* ====================== CİHAZ ====================== */
+sceneScale(1.0);
+const PARTS={
+  1:{ad:'Kapak ve pencere',yazi:'İçindeki metal ızgaralı pencere mikrodalgaları içeride tutar ama ışığı geçirir; içeriyi izleyebilirsin.',ek:'Kapak açılınca fırın kendiliğinden durur. Kapak contası ya da menteşesi bozuksa kullanma.',at:()=>V3(-0.12-S.door*0.25,0.33,0.37+S.door*0.25)},
+  2:{ad:'Döner tabla',yazi:'Cam tabla çalışırken döner, böylece kap her yerinden daha eşit ısınır.',ek:'Taşan agaroz tablada katılaşır; tablayı çıkarıp sıcak suyla yıka.',at:V3(-0.12,0.08,0.18)},
+  3:{ad:'Erlen ve agaroz karışımı',yazi:'Tampon içinde agaroz tozu. Önce bulanık görünür, eriyince berraklaşır.',ek:'Hacim, kabın en fazla dörtte biri kadar olsun; köpürünce taşacak yeri kalmalı.',at:()=>flaskG.position.clone().add(V3(0.07,0.2,0.06))},
+  4:{ad:'Kontrol paneli',yazi:'Güç seviyesi, süre ve başlat/durdur tuşları. Ekran kalan süreyi gösterir.',ek:'Agaroz için çoğu zaman tam güçte kısa süreler ya da orta güçte biraz daha uzun süreler seçilir.',at:V3(0.37,0.42,0.37)},
+  5:{ad:'İç hazne ve ışık',yazi:'Mikrodalgaların yansıdığı metal iç hazne. Çalışırken içerideki lamba yanar.',ek:'İçini temiz tut; yanık kalıntılar ısınıp kıvılcım çıkarabilir.',at:V3(-0.35,0.45,-0.1),big:true}
+};
+Object.assign(S,{door:0,run:false,P:1,tset:30,tleft:30,T:22,melt:0,foam:0,spill:0,fp:1,sw:0,m:1,turn:0,glove:0});
+const CX=-0.12,FL0=0.065;
+// --- gövde ---
+const shell=mat(0xeef0f4,{roughness:.35}),inner=mat(0xd9dde4,{roughness:.5,metalness:.2});
+tag(M(BX(1.0,0.03,0.7),shell,0,0.035,0),5);tag(M(BX(1.0,0.03,0.7),shell,0,0.585,0),5);
+tag(M(BX(0.03,0.58,0.7),shell,-0.485,0.31,0),5);tag(M(BX(0.03,0.58,0.7),shell,0.485,0.31,0),5);
+tag(M(BX(1.0,0.58,0.03),shell,0,0.31,-0.335),5);
+const innerM=mat(0x6f7682,{roughness:.55,metalness:.15,emissive:0xffd890,emissiveIntensity:0});
+tag(M(BX(0.66,0.003,0.6),innerM,CX,0.052,0.0),5);tag(M(BX(0.66,0.003,0.6),innerM,CX,0.568,0.0),5);
+tag(M(BX(0.003,0.52,0.6),innerM,-0.468,0.31,0.0),5);tag(M(BX(0.003,0.52,0.6),innerM,0.212,0.31,0.0),5);tag(M(BX(0.66,0.52,0.003),innerM,CX,0.31,-0.318),5);
+tag(M(BX(0.25,0.52,0.66),shell,0.345,0.31,0.0),4);
+const lamp=new THREE.PointLight(0xffd890,0,1.2,2);lamp.position.set(CX,0.5,0.05);dev.add(lamp);
+// döner tabla
+const turn=G(CX,0.06,0);
+tag(M(CY(0.26,0.26,0.012,48),glassMat({opacity:.45,color:0xd8eaff}),0,0.012,0,turn),2);
+tag(M(new THREE.TorusGeometry(0.17,0.008,8,40),mat(0x2a2e36),0,0.0,0,turn),2).rotation.x=Math.PI/2;
+// erlen
+const flaskG=G(CX,0.078,0);
+const fl=vessel([[0.001,0],[0.11,0],[0.115,0.01],[0.05,0.2],[0.034,0.235],[0.034,0.3],[0.042,0.31]],{col:0xf4f6f8,opacity:.4,liqOpacity:.92});
+flaskG.add(fl.g);tag(fl.g,3);fl.set(FL0);
+const capM=mat(0xffffff,{roughness:.9});const cap=M(CY(0.045,0.045,0.02,20),capM,0,0.315,0,flaskG);tag(cap,3);
+// taşan agaroz gölü
+const puddleM=new THREE.MeshStandardMaterial({color:0xf4f6f8,transparent:true,opacity:.8,roughness:.1});const puddle=M(CY(1,1,0.004,40),puddleM,0,0.021,0,turn);puddle.scale.set(0.001,1,0.001);
+// kabarcıklar ve buhar
+const NB=60,bp=new Float32Array(NB*3),bs=[];for(let i=0;i<NB;i++){bs.push({r:Math.random()*0.09,a:Math.random()*6.3,y:Math.random(),v:0.4+Math.random()*0.8})}
+const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(bp,3));
+const bubbles=new THREE.Points(bg,new THREE.PointsMaterial({color:0xffffff,size:0.012,transparent:true,opacity:0,depthWrite:false}));flaskG.add(bubbles);
+const NS=40,sp=new Float32Array(NS*3),ss=[];for(let i=0;i<NS;i++)ss.push({x:(Math.random()-.5)*0.05,z:(Math.random()-.5)*0.05,y:Math.random(),v:0.5+Math.random()});
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const steam=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:0.03,transparent:true,opacity:0,depthWrite:false}));flaskG.add(steam);
+// kapak
+const doorP=G(-0.5,0.035,0.35);
+for(const [w,h,x,y] of [[0.07,0.55,0.035,0.275],[0.17,0.55,0.655,0.275],[0.5,0.11,0.32,0.055],[0.5,0.08,0.32,0.51]])tag(M(RB(w,h,0.035,0.01),shell,x,y,0.018,doorP),1);
+const win=M(BX(0.5,0.36,0.004),new THREE.MeshBasicMaterial({color:0x1a1d24,transparent:true,opacity:.22,depthWrite:false}),0.32,0.29,0.037,doorP);tag(win,1);win.material.userData.noGlow=true;
+const dots=canvasPlane(0.5,0.36,300,(c,w,h)=>{c.fillStyle='rgba(10,12,16,.28)';for(let x=1;x<w;x+=1.6)for(let y=1;y<h;y+=1.6){c.beginPath();c.arc(x,y,0.32,0,7);c.fill()}},false);
+dots.mesh.position.set(0.32,0.29,0.04);dots.mat.depthWrite=false;dots.mesh.renderOrder=5;win.renderOrder=4;doorP.add(dots.mesh);
+tag(M(RB(0.035,0.42,0.04,0.012),mat(0xb8c0ca,{metalness:.6,roughness:.3}),0.68,0.28,0.06,doorP),1);
+// panel
+let PK='';
+function stateTxt(){return S.spill>0.02?'TAŞTI':S.run?'ISITIYOR':S.door>0.05?'KAPAK AÇIK':S.tleft<=0&&S.tset?'BİTTİ':'HAZIR'}
+const pnl=canvasPlane(0.22,0.5,500,(c,w,h)=>{
+  c.fillStyle='#2a2f39';c.beginPath();c.roundRect(0,0,w,h,2);c.fill();
+  c.fillStyle='#0b1a14';c.beginPath();c.roundRect(2,2.5,18,9,1);c.fill();
+  c.fillStyle=S.spill>0.02?'#ff6a55':'#7dffb0';c.textAlign='center';c.textBaseline='middle';
+  const t=Math.ceil(S.tleft);c.font=FONT(5,600,true);c.fillText(`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`,11,6.6);
+  c.font=FONT(1.7,700,true);c.fillStyle='#8fd6ff';c.fillText(`P-${Math.round(S.P*100)}  ${stateTxt()}`,11,10);
+  const B=[['%30',6,17],['%50',16,17],['%100',6,24],['30 s',16,24],['1 dk',6,31],['2 dk',16,31]];
+  for(const [l,x,y] of B){c.fillStyle='#4a505c';c.beginPath();c.roundRect(x-4,y-2.6,8,5.2,1);c.fill();c.fillStyle='#e6e9ef';c.font=FONT(1.8,700);c.fillText(l,x,y)}
+  c.fillStyle='#c9473a';c.beginPath();c.roundRect(2,36,18,4.6,1);c.fill();c.fillStyle='#fff';c.font=FONT(1.9,700);c.fillText('DURDUR',11,38.3);
+  c.fillStyle='#2f9e5a';c.beginPath();c.roundRect(2,42.2,18,5.4,1);c.fill();c.fillStyle='#fff';c.font=FONT(2.2,700);c.fillText('BAŞLAT',11,44.9);
+});
+pnl.mesh.position.set(0.355,0.31,0.351);dev.add(pnl.mesh);tag(pnl.mesh,4);
+// tezgah tarafı: eldiven, termometre gösterimi
+const glove=G(0,0,0,useG);
+M(RB(0.1,0.14,0.05,0.025),mat(0x3a7bd5,{roughness:.8}),0,0,0,glove);M(RB(0.11,0.08,0.06,0.02),mat(0x3a7bd5,{roughness:.8}),0,-0.1,0,glove);
+
+// --- mantık ---
+function segSync(id,val){$('#'+id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(val))))}
+const segOn=(id,f)=>$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){f(b.dataset.v);D.sync()}});
+let wm='',wt=0;const flash=t=>{wm=t;wt=2.5};
+segOn('kapak',v=>{S.door=+v;if(+v)S.run=false});
+segOn('calis',v=>{if(+v){if(S.door>0.05)return flash('Kapak açıkken çalışmaz.');if(S.fp<0.99)return flash('Erlen fırının içinde değil.');if(S.tleft<=0)S.tleft=S.tset;S.run=true}else S.run=false});
+segOn('guc',v=>S.P=+v);segOn('sure',v=>{S.tset=+v;if(!S.run)S.tleft=+v});segOn('zaman',v=>S.m=+v);
+segOn('cal',v=>{if(S.run)return flash('Önce durdur ve kapağı aç.');if(+v){S.sw=1;S.foam=0;if(S.T>98)S.T=96}else{Object.assign(S,{T:22,melt:0,foam:0,spill:0,tleft:S.tset})}});
+const clarity=()=>S.melt<0.15?'Bulanık':S.melt<0.95?'Kısmen erimiş':'Berrak';
+function note(){
+  if(S.spill>0.02)return 'Taştı! Tam güçte kaynamaya bırakılan agaroz köpürüp erlenden taştı. Daha kısa aralıklarla ısıt, kaynamaya başlayınca durdur ve çalkala. ("Yeni karışım" ile baştan başla.)';
+  if(S.run&&S.T>=99&&S.foam>0.45)return 'Köpürüyor, taşmak üzere! Hemen durdur.';
+  if(S.run&&S.T>=99)return 'Kaynıyor. Kabarcıklar yükseliyor; köpük kabarmadan durdurup çalkala.';
+  if(S.run)return `Isınıyor: ${Math.round(S.T)} °C. Mikrodalga içten ve düzensiz ısıtır.`;
+  if(S.melt>=0.95)return 'Agaroz tamamen eridi, karışım berrak. 55–60 °C\'ye soğuyunca boyayı ekleyip jele dökebilirsin.';
+  if(S.melt>0.15)return 'Eriyor ama içinde hâlâ taneler var. Çalkala ve kısa aralıklarla ısıtmaya devam et.';
+  return 'Agaroz tozu tamponda bulanık duruyor. Güç ve süreyi seçip başlat.'}
+
+const STEPS=[
+  {ad:'Agarozu tampona ekle',yazi:'Örneğin %1 jel için 1 g agarozu 100 mL TAE/TBE tamponuna ekle. 250–500 mL\'lik erlen kullan, ağzını gevşek kapat.',s:{door:0,run:false,P:1,tset:30,tleft:30,T:22,melt:0,foam:0,spill:0,fp:0,sw:0,glove:0}},
+  {ad:'Erleni tablaya koy',yazi:'Kapağı aç, erleni döner tablanın ortasına koy, kapağı kapat.',s:{door:0,run:false,P:1,tset:30,tleft:30,T:22,melt:0,foam:0,spill:0,fp:0,sw:0,glove:0}},
+  {ad:'Kısa süre ısıt',yazi:'Tam güçte 30 saniye ısıt. Pencereden izle; kaynamaya başlarsa hemen durdur.',s:{door:0,run:false,P:1,tset:30,tleft:30,T:22,melt:0,foam:0,spill:0,fp:1,sw:0,glove:0}},
+  {ad:'Çıkar ve çalkala',yazi:'Isıya dayanıklı eldivenle erleni çıkar, yüzünü uzak tutarak yavaşça döndürerek çalkala. Taneler hâlâ görünüyor.',s:{door:0,run:false,P:1,tset:30,tleft:0,T:84,melt:0.05,foam:0,spill:0,fp:1,sw:0,glove:0}},
+  {ad:'Berraklaşana kadar tekrarla',yazi:'15–20 saniyelik aralıklarla ısıtıp çalkalamaya devam et. Kaynayıp tamamen berraklaşınca bitti.',s:{door:0,run:false,P:1,tset:20,tleft:20,T:80,melt:0.05,foam:0,spill:0,fp:1,sw:0,glove:0}},
+  {ad:'55–60 °C\'ye soğut',yazi:'Erleni tezgahta biraz soğut (eline tutabileceğin sıcaklık). Boyayı ekle, karıştır ve jel kalıbına dök.',s:{door:0,run:false,P:1,tset:20,tleft:0,T:99,melt:1,foam:0,spill:0,fp:0,sw:0,glove:0}}
+];
+const runFor=(sec,ms)=>chain(()=>{S.tleft=sec;S.run=true;return tw(ms)},()=>{S.run=false;S.tleft=0;return tw(300)});
+STEPS[0].run=()=>chain(()=>tween('sw',1,1800),()=>tw(400));
+STEPS[1].run=()=>chain(()=>tween('door',1,1000),()=>tween('fp',1,1800),()=>tween('door',0,1000));
+STEPS[2].run=()=>chain(()=>{S.tleft=30;S.run=true;return tw(1)},()=>tween('T',84,4500),()=>{S.run=false;S.tleft=0;return tw(500)});
+STEPS[3].run=()=>chain(()=>tween('door',1,900),()=>tween('glove',1,600),()=>tween('fp',0,1500),()=>tween('sw',1,1800),()=>tween('fp',1,1500),()=>tween('glove',0,500),()=>tween('door',0,900));
+STEPS[4].run=()=>chain(()=>{S.tleft=20;S.run=true;return tw(1)},()=>tween('T',99.5,2500),()=>tween('melt',0.6,2500),()=>{S.run=false;S.foam=0;return tween('sw',1,1200)},
+  ()=>{S.tleft=15;S.run=true;return tween('melt',1,2500)},()=>{S.run=false;S.tleft=0;S.foam=0;return tw(800)});
+STEPS[5].run=()=>chain(()=>tween('T',58,4200),()=>tw(500));
+
+const VIEWS={
+  parts:{p:V3(0.55,0.95,1.9),t:V3(-0.02,0.28,0)},
+  use:{p:V3(0.7,0.95,2.0),t:V3(0.08,0.28,0.1)},
+  s0:{p:V3(0.9,0.75,1.5),t:V3(0.5,0.2,0.5)},
+  s1:{p:V3(1.1,0.95,1.6),t:V3(0.0,0.25,0.2)},
+  s2:{p:V3(0.1,0.6,1.45),t:V3(-0.12,0.22,0)},
+  s3:{p:V3(0.6,0.9,1.7),t:V3(0.1,0.25,0.3)},
+  s4:{p:V3(0.1,0.6,1.45),t:V3(-0.12,0.22,0)},
+  s5:{p:V3(0.9,0.75,1.5),t:V3(0.5,0.2,0.5)}
+};
+const FP=[V3(0.55,0.0,0.62),V3(CX,0.078,0)];
+const D={
+  applyStart(s){Object.assign(S,s)},
+  onParts(){Object.assign(S,{door:0,run:false,P:1,tset:30,tleft:30,T:22,melt:0,foam:0,spill:0,fp:1,sw:0,glove:0})},
+  sync(){segSync('kapak',S.door>0.5?1:0);segSync('calis',S.run?1:0);segSync('guc',S.P);segSync('sure',S.tset);segSync('zaman',S.m);segSync('cal','');
+    const n=note();if($('#dene-not').textContent!==n)$('#dene-not').textContent=n},
+  readout(){const t=Math.ceil(S.tleft);return[['Kalan süre',`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`],['Güç','%'+Math.round(S.P*100)],['Sıcaklık',Math.round(S.T)+' °C'],['Agaroz',clarity()]]},
+  update(dt,now){
+    const sd=dt*(S.tab==='parts'?S.m:1),boil=S.T>=99;
+    if(S.tab==='parts'){
+      if(S.run){S.tleft=Math.max(0,S.tleft-sd);if(S.tleft<=0)S.run=false;
+        S.T=Math.min(100,S.T+1.7*S.P*sd);
+        if(S.T>=95)S.melt=Math.min(1,S.melt+0.03*S.P*sd);
+        if(boil)S.foam+=(S.P*1.25-0.35)*0.08*sd;}
+      else{S.T=approach(S.T,22,0.004,sd);S.foam=Math.max(0,S.foam-0.6*sd)}
+      if(S.foam>1&&S.spill===0){S.spill=0.03;S.run=false}
+      if(S.spill>0)S.spill=Math.min(1,S.spill+sd*0.5);
+    }
+    S.foam=Math.max(0,S.foam);
+    if(S.tab!=='parts'&&S.run)S.tleft=Math.max(0,S.tleft-dt*6);
+    if(S.sw>0&&S.tab==='parts')S.sw=Math.max(0,S.sw-dt*0.7);
+    // erlen konumu
+    const p=path(FP,S.fp);flaskG.position.copy(p);if(S.fp>0.02&&S.fp<0.98)flaskG.position.y+=Math.sin(S.fp*Math.PI)*0.28;
+    const swing=Math.sin(S.sw*Math.PI*6)*0.12*Math.sin(S.sw*Math.PI);flaskG.rotation.z=swing;flaskG.rotation.x=swing*0.6;
+    if(S.run){S.turn+=dt*0.9}turn.rotation.y=S.turn;
+    if(S.fp>=0.99){flaskG.position.x=CX+Math.cos(S.turn+1.6)*0.0;}
+    flaskG.rotation.y=S.fp>=0.99?S.turn:0;
+    glove.position.copy(flaskG.position).add(V3(0.13,0.2,0.02));glove.visible=S.glove>0.05;glove.scale.setScalar(Math.max(0.01,S.glove));
+    // sıvı görünümü
+    const lvl=FL0*(1-S.spill*0.35)+Math.min(1,S.foam)*0.17;fl.set(lvl);
+    const cl=S.melt;fl.liq.material.opacity=0.92-cl*0.3+Math.min(1,S.foam)*0.3;fl.liq.material.color.setRGB(0.96-cl*0.3,0.97-cl*0.15,0.98);
+    puddle.scale.set(Math.max(0.001,S.spill*0.2),1,Math.max(0.001,S.spill*0.2));puddle.position.set(Math.cos(1.6)*0,0.021,0);puddle.visible=S.spill>0.01&&S.fp>=0.99;
+    // kabarcık
+    const bi=S.T>=92?clamp((S.T-92)/7,0,1)*(S.run?1:0.25):0;bubbles.material.opacity=bi*0.9;
+    if(bi>0){for(let i=0;i<NB;i++){const b=bs[i];b.y+=dt*b.v*(0.5+bi);if(b.y>1){b.y=0;b.r=Math.random()*0.09;b.a=Math.random()*6.3}
+      const yy=0.012+b.y*(lvl-0.015),r=Math.min(b.r,fl.rIn(yy)*0.9);bp[i*3]=Math.cos(b.a)*r;bp[i*3+1]=yy;bp[i*3+2]=Math.sin(b.a)*r}bg.attributes.position.needsUpdate=true}
+    const si=S.T>85?clamp((S.T-85)/14,0,1):0;steam.material.opacity=si*0.35;
+    if(si>0){for(let i=0;i<NS;i++){const s=ss[i];s.y+=dt*s.v*0.3;if(s.y>1)s.y=0;sp[i*3]=s.x*(1+s.y*3);sp[i*3+1]=0.33+s.y*0.22;sp[i*3+2]=s.z*(1+s.y*3)}sg.attributes.position.needsUpdate=true}
+    doorP.rotation.y=-S.door*1.7;
+    const on=S.run;innerM.emissiveIntensity=on?0.35:S.door>0.05?0.15:0;lamp.intensity=on?2.5:S.door>0.05?0.5:0;
+    const k=[Math.ceil(S.tleft),S.P,stateTxt()].join();if(k!==PK){PK=k;pnl.redraw()}
+    if(wt>0){wt-=dt;warn(wm)}else warn(S.spill>0.02?'Agaroz taştı':S.run&&boil&&S.foam>0.45?'Taşmak üzere: durdur':'');
+  }
+};
+/* ==================================================== */
+
+/* ---------- Kamera ---------- */
+let cam=null;
+function fit(v){const a=camera.aspect,k=a<1.25?Math.pow(1.25/a,0.75):1;return{p:v.t.clone().add(v.p.clone().sub(v.t).multiplyScalar(k)),t:v.t.clone()}}
+function goView(name,instant){const v=fit(VIEWS[name]||VIEWS.use);
+  if(instant){camera.position.copy(v.p);controls.target.copy(v.t);cam=null;return}
+  cam={p0:camera.position.clone(),t0:controls.target.clone(),p1:v.p,t1:v.t,s:performance.now(),ms:900}}
+controls.addEventListener('start',()=>{cam=null});
+
+/* ---------- Etiketler ---------- */
+const tagsEl=$('#tags');const hsEls={};
+for(const p in PARTS){const b=document.createElement('button');b.type='button';b.className='hs';
+  b.innerHTML=`<i>${p}</i><span>${PARTS[p].ad}</span>`;b.setAttribute('aria-label',PARTS[p].ad);
+  b.addEventListener('click',()=>select(+p));tagsEl.appendChild(b);hsEls[p]=b}
+const pv=new THREE.Vector3();
+function place(el,v){pv.copy(typeof v==='function'?v():v).project(camera);const w=stage.clientWidth,h=stage.clientHeight;
+  if(pv.z>1||pv.z<-1){el.style.visibility='hidden';return}
+  el.style.visibility='';el.style.left=((pv.x+1)/2*w)+'px';el.style.top=((1-pv.y)/2*h)+'px'}
+
+/* ---------- Seçim ---------- */
+const plist=$('#plist');
+for(const p in PARTS){const b=document.createElement('button');b.type='button';b.dataset.p=p;
+  b.innerHTML=`<span class="no">${p}</span>${PARTS[p].ad}`;b.addEventListener('click',()=>select(+p));plist.appendChild(b)}
+const glow=new THREE.Color(0xf2b84b),black=new THREE.Color(0);
+function select(p){if(p)S.sel=p;
+  for(const k in partMeshes)for(const m of partMeshes[k]){const ma=m.material;if(!ma||!ma.emissive||ma.userData.noGlow)continue;
+    ma.emissive.copy(+k===p?glow:black);ma.emissiveIntensity=+k===p?(PARTS[k].big?.05:.13):0}
+  for(const k in hsEls)hsEls[k].classList.toggle('on',+k===p);
+  plist.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===p)));
+  if(p){$('#p-ad').textContent=p+'. '+PARTS[p].ad;$('#p-yazi').textContent=PARTS[p].yazi;$('#p-ek').textContent=PARTS[p].ek;D.onSelect&&D.onSelect(p)}
+}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6||S.tab!=='parts')return;
+  const r=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mv,camera);
+  for(const h of ray.intersectObjects(dev.children,true)){let o=h.object;while(o&&!o.userData.part)o=o.parent;if(o&&o.visible){select(o.userData.part);break}}
+});
+
+/* ---------- Kullanım paneli ---------- */
+const stepsEl=$('#steps');
+STEPS.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML=`<button type="button" data-i="${i}"><span class="no">${i+1}</span>${s.ad}</button>`;stepsEl.appendChild(li)});
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+function renderSteps(){stepsEl.querySelectorAll('button').forEach((b,i)=>{
+    if(i===S.cur)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    const d=S.doneSteps.has(i)&&i!==S.cur;b.classList.toggle('ok',d);b.querySelector('.no').textContent=d?'✓':i+1});
+  document.body.dataset.done=[...S.doneSteps].join(',');
+  $('#sdesc').textContent=STEPS[S.cur].yazi;
+  $('#pill').innerHTML=`<b>Adım ${S.cur+1}/${STEPS.length}</b>${STEPS[S.cur].ad}`;
+  $('#onceki').disabled=S.cur===0;$('#sonraki').disabled=S.cur===STEPS.length-1;}
+function follow(){if($('#takip').checked)goView('s'+S.cur)}
+function go(i){seq++;runId++;S.cur=i;D.applyStart(STEPS[i].s||{},i);renderSteps();follow()}
+async function playStep(i){runId++;S.cur=i;D.applyStart(STEPS[i].s||{},i);renderSteps();follow();
+  if(!await tw(350))return false;const ok=await STEPS[i].run();if(ok){S.doneSteps.add(i);renderSteps()}return ok}
+$('#oynat').addEventListener('click',()=>{seq++;playStep(S.cur)});
+$('#onceki').addEventListener('click',()=>S.cur>0&&go(S.cur-1));
+$('#sonraki').addEventListener('click',()=>S.cur<STEPS.length-1&&go(S.cur+1));
+$('#bastan').addEventListener('click',()=>{S.doneSteps.clear();go(0);if(!$('#takip').checked)goView('use')});
+$('#tumu').addEventListener('click',async()=>{const s=++seq;S.doneSteps.clear();
+  for(let i=0;i<STEPS.length;i++){if(s!==seq)return;const ok=await playStep(i);if(!ok||s!==seq)return;if(!await tw(500))return}
+  if($('#takip').checked)goView('use')});
+$('#phiz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pspeed=+b.dataset.v;
+  $('#phiz').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+
+/* ---------- Sekmeler ---------- */
+function setTab(t){S.tab=t;seq++;runId++;warn('');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+  const use=t==='use';
+  for(const id of ['t-parts','t-dene','t-nasil'])$('#'+id).hidden=use;
+  for(const id of ['t-use','t-iyi'])$('#'+id).hidden=!use;
+  useG.visible=use;$('#pill').hidden=!use;
+  for(const k in hsEls)hsEls[k].hidden=use;
+  $('#hint').textContent=use?'Sürükle: döndür · İki parmak / tekerlek: yakınlaştır':'Sürükle: döndür · İki parmak / tekerlek: yakınlaştır · Numaraya dokun: açıklama';
+  if(use){select(0);D.onUse&&D.onUse();D.applyStart(STEPS[S.cur].s||{},S.cur);renderSteps();goView('use')}
+  else{D.onParts();select(S.sel);D.sync();goView('parts')}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('#sifirla').addEventListener('click',()=>goView(S.tab==='use'?'use':'parts'));
+if(D.ic){const ib=$('#ic');ib.hidden=false;ib.addEventListener('click',()=>{S.ic=!S.ic;ib.setAttribute('aria-pressed',String(S.ic));D.ic(S.ic)})}
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+
+/* ---------- Döngü ---------- */
+const roEl=$('#readout');let roTxt='',syncT=0;
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  runAnims(now);
+  D.update(dt,now);
+  if(cam){const k=ease(Math.min(1,(now-cam.s)/cam.ms));camera.position.lerpVectors(cam.p0,cam.p1,k);controls.target.lerpVectors(cam.t0,cam.t1,k);if(k>=1)cam=null}
+  controls.update();
+  const ro=D.readout();const t=ro.map(r=>r.join(':')).join('|');
+  if(t!==roTxt){roTxt=t;roEl.innerHTML=ro.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}
+  syncT+=dt;if(syncT>0.25&&S.tab==='parts'){syncT=0;D.sync()}
+  if(S.tab==='parts')for(const p in PARTS)place(hsEls[p],PARTS[p].at);
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+D.onParts();select(1);D.sync();goView('parts',true);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
