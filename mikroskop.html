@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Işık mikroskobu · Sena'nın Lab Kiti</title>
+<meta name="description" content="Işık mikroskobu üç boyutlu: parçaları, odak ve büyütme simülasyonu (hemositometre görüntüsü) ve kullanım adımları">
+<meta name="theme-color" content="#141826">
+<link rel="icon" type="image/svg+xml" href="ikon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Sena'nın Lab Kiti">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="ortak.css">
+<style>
+body{padding:0}
+.app{display:grid;grid-template-columns:1fr;min-height:100svh}
+.stage{position:sticky;top:0;height:54svh;min-height:300px;background:radial-gradient(120% 90% at 50% 25%,#262e44 0%,#121624 72%);overflow:hidden;z-index:2;touch-action:none;user-select:none;-webkit-user-select:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.side{padding:18px 16px calc(40px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:16px;max-width:640px;width:100%;margin:0 auto}
+@media (min-width:960px){
+  .app{grid-template-columns:1fr 410px;height:100svh}
+  .stage{height:100svh}
+  .side{overflow:auto;max-width:none;border-left:1px solid var(--line)}
+}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none}
+.top>*{pointer-events:auto}
+.crumb{font-size:.82rem;color:#aab1c7}
+.crumb a{color:#aab1c7;text-decoration:none}
+.crumb a:hover{color:#fff}
+.crumb b{color:#fff;font-weight:600}
+.hint{font-size:.72rem;color:#8890a8;margin-top:3px}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sbtn{background:rgba(18,22,36,.85);border:1px solid #363d55;color:#e9ebf5;font-size:.8rem;min-height:34px;padding:5px 11px;border-radius:8px}
+.sbtn[aria-pressed="true"]{background:#9fa4ff;color:#12142a;border-color:#9fa4ff}
+.readout{position:absolute;right:10px;bottom:10px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto auto;gap:3px 18px;font-size:.75rem;color:#9aa0b8;pointer-events:none}
+.readout b{font-family:var(--mono);color:#fff;text-align:right;font-weight:600}
+.steppill{position:absolute;left:10px;bottom:10px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 12px;color:#fff;font-size:.85rem;font-weight:500;max-width:calc(100% - 190px);pointer-events:none}
+.steppill b{font-family:var(--mono);color:#f2b84b;font-size:.78rem;margin-right:6px}
+.tags{position:absolute;inset:0;pointer-events:none}
+.hs{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:0;cursor:pointer;pointer-events:auto;transform:translate(-13px,-13px)}
+.hs i{width:26px;height:26px;border-radius:50%;background:#10131e;color:#fff;border:2px solid #f2b84b;font:700 .75rem var(--mono);display:grid;place-items:center;font-style:normal}
+.hs.on i{background:#f2b84b;color:#10131e}
+.hs span{background:#10131e;color:#fff;font-size:.74rem;font-weight:600;padding:3px 8px;border-radius:6px;white-space:nowrap;display:none}
+.hs.on span{display:block}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,0);background:rgba(14,17,28,.88);border:1px solid #363d55;color:#dfe3f0;font-size:.72rem;padding:3px 8px;border-radius:6px;white-space:nowrap}
+.yukleniyor{position:absolute;inset:0;display:grid;place-items:center;color:#8890a8;font-size:.9rem}
+
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.specs div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.specs dt{font-size:.68rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.specs dd{margin:2px 0 0;font-size:.86rem;font-weight:600}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.seg button{border:0;background:transparent;min-height:38px;border-radius:7px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--surface)}
+.plist{display:flex;flex-direction:column;gap:4px}
+.plist button{justify-content:flex-start;gap:10px;border:1px solid transparent;background:transparent;font-weight:500;min-height:40px;padding:6px 8px}
+.plist button:hover{background:var(--surface-2)}
+.plist button[aria-pressed="true"]{background:var(--accent-soft);color:var(--fg);border-color:transparent}
+.no{width:24px;height:24px;border-radius:50%;border:2px solid #d99a1e;font:700 .72rem var(--mono);display:grid;place-items:center;flex:none}
+.plist button[aria-pressed="true"] .no{background:#f2b84b;border-color:#f2b84b;color:#10131e}
+.pinfo{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.pinfo p{font-size:.92rem}
+.pinfo .ek{color:var(--muted);font-size:.86rem}
+.dene-row{display:flex;align-items:center;gap:12px}
+.dene-row input[type=range]{flex:1;accent-color:var(--accent);height:28px}
+.dene-row .v{font-family:var(--mono);font-weight:600;min-width:2ch;text-align:right}
+.scale{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);font-family:var(--mono);margin-top:-6px}
+#bas{touch-action:none;user-select:none;-webkit-user-select:none}
+#bas.basili{background:var(--accent);color:var(--surface);border-color:var(--accent)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.steps button{width:100%;justify-content:flex-start;gap:10px;border:1px solid transparent;background:transparent;font-weight:500;min-height:40px;padding:6px 8px;text-align:left}
+.steps button:hover{background:var(--surface-2)}
+.steps button[aria-current="step"]{background:var(--accent-soft)}
+.steps .no{border-color:var(--line);color:var(--muted)}
+.steps button[aria-current="step"] .no{border-color:#f2b84b;background:#f2b84b;color:#10131e}
+.steps .ok .no{border-color:var(--ok);background:var(--ok);color:var(--surface)}
+.sdesc{background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.92rem}
+.ctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}
+.ctl2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.habits{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+@media (max-width:640px){.hint{display:none}.steppill{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));max-width:calc(100% - 20px)}}
+.lbl-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+.ovl{position:absolute;left:10px;top:calc(58px + env(safe-area-inset-top,0px));width:250px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:10px;padding:8px 10px 6px;pointer-events:none;color:#dfe3f0}
+.ovl .t{font-size:.7rem;color:#9aa0b8;text-transform:uppercase;letter-spacing:.07em;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.ovl .t b{color:#f2b84b;font-family:var(--mono);letter-spacing:0;text-transform:none}
+.ovl canvas{display:block;width:100%;height:auto;margin-top:4px;border-radius:6px}
+.ovl .k{font-size:.72rem;margin-top:3px;min-height:1.2em}
+.warnbox{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#b3261e;color:#fff;font-size:.8rem;font-weight:600;padding:6px 12px;border-radius:8px;pointer-events:none;white-space:nowrap}
+@media (max-width:640px){.ovl{top:auto;bottom:10px;width:min(46vw,200px)}.ovl .k{display:none}.warnbox{top:auto;bottom:100px;white-space:normal;width:80%;text-align:center}}
+.eye{position:absolute;left:10px;top:calc(58px + env(safe-area-inset-top,0px));width:280px;pointer-events:auto;touch-action:none;cursor:grab}
+.eye canvas{display:block;width:100%;height:auto;border-radius:50%;box-shadow:0 0 0 6px #0e1119,0 0 0 7px #363d55}
+.eye .cap{margin-top:12px;background:rgba(14,17,28,.9);border:1px solid #363d55;border-radius:8px;padding:5px 8px;font-size:.72rem;color:#dfe3f0;text-align:center}
+@media (max-width:640px){.eye{top:auto;bottom:10px;width:min(44vw,190px)}.eye .cap{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <div class="yukleniyor" id="yuk">3D model yükleniyor…</div>
+    <div class="tags" id="tags"></div>
+    <div class="top">
+      <div>
+        <div class="crumb"><a href="index.html">Lab Kiti</a> › <a href="cihazlar.html">Cihazlar</a> › <b>Mikroskop</b></div>
+        <div class="hint" id="hint">Sürükle: döndür · İki parmak / tekerlek: yakınlaştır · Numaraya dokun: açıklama</div>
+      </div>
+      <div class="tbtns">
+        <button type="button" class="sbtn" id="ic" aria-pressed="false" hidden>İç yapı</button>
+        <button type="button" class="sbtn" id="sifirla">Görünümü sıfırla</button>
+      </div>
+    </div>
+    <div class="eye" id="eye" aria-label="Göz merceğindeki görüntü (sürükleyerek lamı kaydır)">
+      <canvas id="eyecv" width="420" height="420"></canvas>
+      <div class="cap" id="eye-k">Görüntüyü sürükleyerek lamı kaydırabilirsin.</div>
+    </div>
+    <div class="warnbox" id="uyari" hidden></div>
+    <div class="steppill" id="pill" hidden></div>
+    <div class="readout" id="readout" aria-live="off"></div>
+  </div>
+
+  <div class="side">
+    <header>
+      <span class="eyebrow">Hücre kültürü</span>
+      <h1>Işık mikroskobu</h1>
+      <p>Gözle göremeyeceğin kadar küçük şeyleri büyüten cihaz. Alttan gelen ışık preparattan geçer, objektif görüntüyü büyütür, göz merceği bir kez daha büyütür. Burada lama Sena'nın hücre saydığı hemositometre konuldu.</p>
+    </header>
+
+    <dl class="specs" style="margin:0">
+      <div><dt>Objektifler</dt><dd>4×, 10×, 40×, 100×</dd></div>
+      <div><dt>Göz merceği</dt><dd>10×</dd></div>
+      <div><dt>Büyütme</dt><dd>40× – 1000×</dd></div>
+    </dl>
+
+    <div class="seg" role="group" aria-label="Bölüm">
+      <button type="button" data-tab="parts" aria-pressed="true">Parçalar</button>
+      <button type="button" data-tab="use" aria-pressed="false">Kullanım</button>
+    </div>
+
+    <section id="t-parts" class="panel" aria-label="Parçalar">
+      <div class="plist" id="plist"></div>
+      <div class="pinfo" aria-live="polite">
+        <h3 id="p-ad"></h3>
+        <p id="p-yazi"></p>
+        <p class="ek" id="p-ek"></p>
+      </div>
+    </section>
+
+    <section id="t-dene" class="panel" aria-label="Dene">
+      <h2>Dene</h2>
+      <div>
+        <span class="lbl">Objektif</span>
+        <div class="seg" role="group" aria-label="Objektif" id="obj" style="margin-top:4px">
+          <button type="button" data-v="4">4×</button><button type="button" data-v="10">10×</button><button type="button" data-v="40">40×</button><button type="button" data-v="100">100×</button>
+        </div>
+      </div>
+      <div>
+        <div class="lbl-row"><span class="lbl">Kaba ayar (tablayı hızlı oynatır)</span></div>
+        <div class="dene-row"><input type="range" id="kaba" min="0" max="100" step="1" value="40" aria-label="Kaba ayar"><span class="v" id="kaba-v">40</span></div>
+      </div>
+      <div>
+        <div class="lbl-row"><span class="lbl">İnce ayar (çok az oynatır)</span></div>
+        <div class="dene-row"><input type="range" id="ince" min="-100" max="100" step="1" value="0" aria-label="İnce ayar"><span class="v" id="ince-v">0</span></div>
+      </div>
+      <div>
+        <div class="lbl-row"><span class="lbl">Işık</span></div>
+        <div class="dene-row"><input type="range" id="isik" min="0" max="100" step="1" value="55" aria-label="Işık"><span class="v" id="isik-v">55</span></div>
+      </div>
+      <label class="check"><input type="checkbox" id="yag"><span>100× için immersiyon yağı damlat</span></label>
+      <p class="muted small" id="dene-not"></p>
+    </section>
+
+    <section id="t-nasil" class="panel" aria-label="Nasıl çalışır">
+      <h2>Nasıl çalışır</h2>
+      <p>Tabanın içindeki lamba ışığı yukarı yollar; kondansör bu ışığı preparatın üstüne toplar. Işık hücrelerden geçerken biraz soğurulur ve kırılır, böylece hücreler arka plandan ayrılır.</p>
+      <p>Objektif görüntüyü 4 ile 100 kat, göz merceği de 10 kat büyütür; toplam büyütme ikisinin çarpımıdır (40×'lik objektifle 400×). Büyütme arttıkça görüş alanı daralır, görüntü kararır ve netlik derinliği incelir: 4×'te kaba ayar yeterken 40×'te sadece ince ayarla odaklanırsın.</p>
+      <p>Objektifler eş odaklıdır: 4×'te netleştirdiğin görüntü büyük objektife geçince neredeyse net kalır. Bu yüzden hep küçük objektifle başlanır. 100×'lük objektif lamla arasında havanın değil, camla aynı kırılma indisine sahip yağın olmasını ister; yağsız görüntü bulanık ve karanlıktır.</p>
+    </section>
+
+    <section id="t-use" class="panel" aria-label="Kullanım" hidden>
+      <ol class="steps" id="steps"></ol>
+      <div class="sdesc" id="sdesc" aria-live="polite"></div>
+      <div class="ctl">
+        <button type="button" id="onceki">‹ Önceki</button>
+        <button type="button" class="primary" id="oynat">Adımı oynat</button>
+        <button type="button" id="sonraki">Sonraki ›</button>
+      </div>
+      <div class="ctl2">
+        <button type="button" id="tumu">Tümünü oynat</button>
+        <button type="button" id="bastan">Baştan al</button>
+      </div>
+      <label class="check"><input type="checkbox" id="takip" checked><span>Kamera adımı izlesin</span></label>
+      <div>
+        <span class="lbl">Oynatma hızı</span>
+        <div class="seg" role="group" aria-label="Oynatma hızı" id="phiz" style="margin-top:4px">
+          <button type="button" data-v="0.6" aria-pressed="false">Yavaş</button>
+          <button type="button" data-v="1" aria-pressed="true">Normal</button>
+          <button type="button" data-v="1.8" aria-pressed="false">Hızlı</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="t-iyi" class="panel" aria-label="İyi alışkanlıklar" hidden>
+      <h2>İyi alışkanlıklar</h2>
+      <ul class="habits">
+        <li>Mikroskobu iki elle, bir elin kolunda bir elin tabanında olacak şekilde taşı.</li>
+        <li>Her zaman en küçük objektifle (4×) başla, preparatı ortala, sonra büyüt.</li>
+        <li>Büyük objektiflerde (40×, 100×) kaba ayarı kullanma; objektif lama çarpar, ikisi de kırılır.</li>
+        <li>Odaklanırken önce yandan bakarak tablayı objektife yaklaştır, sonra göz merceğinden bakıp uzaklaştırarak netleştir.</li>
+        <li>100×'ü kullandıktan sonra yağı lens kâğıdıyla hemen sil; yağ 40×'e bulaşmasın.</li>
+        <li>Hemositometrede canlı hücreleri tripan mavisiyle say: ölü hücreler mavi boyanır, canlılar parlak kalır.</li>
+        <li>İş bitince 4×'e dön, tablayı indir, ışığı kısıp kapat ve tozluğu ört.</li>
+      </ul>
+    </section>
+
+    <footer class="muted small" style="text-align:center;margin-top:8px">© 2026 SenanınLabKiti. Tüm hakları saklıdır.</footer>
+  </div>
+</div>
+
+<script src="izle.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $=s=>document.querySelector(s);
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const V2=(x,y)=>new THREE.Vector2(x,y);
+const clamp=THREE.MathUtils.clamp,lerp=THREE.MathUtils.lerp;
+const approach=(c,t,rate,dt)=>c+(t-c)*(1-Math.exp(-rate*dt));
+
+/* ---------- Sahne ---------- */
+const stage=$('#stage');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+stage.prepend(renderer.domElement);$('#yuk').remove();
+const scene=new THREE.Scene();
+const pm=new THREE.PMREMGenerator(renderer);
+scene.environment=pm.fromScene(new RoomEnvironment(),0.04).texture;scene.environmentIntensity=0.55;
+const camera=new THREE.PerspectiveCamera(34,1,0.02,80);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=0.5;controls.maxDistance=7;controls.maxPolarAngle=1.52;
+scene.add(new THREE.HemisphereLight(0xdfe6ff,0x1c2030,0.55));
+const sun=new THREE.DirectionalLight(0xffffff,1.7);
+sun.position.set(2.2,4.2,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6,near:0.5,far:14});
+sun.shadow.bias=-0.0006;sun.shadow.radius=5;scene.add(sun);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(3.4,72),new THREE.MeshStandardMaterial({color:0x3a4357,roughness:.92}));
+floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+function sceneScale(s){floor.scale.setScalar(s);sun.position.set(2.2*s,4.2*s,3*s);
+  Object.assign(sun.shadow.camera,{left:-2.6*s,right:2.6*s,top:2.6*s,bottom:-2.6*s,near:0.5*s,far:14*s});sun.shadow.camera.updateProjectionMatrix();
+  controls.minDistance=0.5*s;controls.maxDistance=7*s;}
+
+/* ---------- Yardımcılar ---------- */
+const mat=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5},o));
+const glassMat=(o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color:0xe9eff8,roughness:.08,transparent:true,opacity:.25,side:THREE.DoubleSide,depthWrite:false},o));
+const RB=(w,h,d,r=0.02)=>new RoundedBoxGeometry(w,h,d,3,Math.max(0.0005,Math.min(r,w/2-.001,h/2-.001,d/2-.001)));
+const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+const CY=(rt,rb,h,s=32)=>new THREE.CylinderGeometry(rt,rb,h,s);
+const LA=(pts,s=40)=>new THREE.LatheGeometry(pts.map(p=>V2(p[0],p[1])),s);
+const dev=new THREE.Group();scene.add(dev);
+const useG=new THREE.Group();useG.visible=false;scene.add(useG);
+function M(g,m,x=0,y=0,z=0,parent=dev){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;parent.add(o);return o}
+function G(x=0,y=0,z=0,parent=dev){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g}
+const partMeshes={};
+function tag(o,p){o.traverse(m=>{if(m.isMesh){m.userData.part=p;(partMeshes[p]||=[]).push(m)}});return o}
+const FONT=(px,w=600,mono=false)=>`${w} ${px}px ${mono?'"IBM Plex Mono",ui-monospace,monospace':'"IBM Plex Sans",system-ui,sans-serif'}`;
+// yüzeye yazı/çizim: çizim koordinatları 100 birim = 1 dünya birimi
+function canvasPlane(w,h,ppu,draw,lit=true){
+  const cv=document.createElement('canvas');cv.width=Math.round(w*ppu);cv.height=Math.round(h*ppu);
+  const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  const m=lit?new THREE.MeshStandardMaterial({map:tex,transparent:true,roughness:.6,depthWrite:false}):new THREE.MeshBasicMaterial({map:tex,toneMapped:false,transparent:true});
+  m.userData.noGlow=true;
+  const ms=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
+  const redraw=()=>{const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.scale(ppu/100,ppu/100);draw(c,w*100,h*100);tex.needsUpdate=true};
+  redraw();document.fonts&&document.fonts.ready.then(redraw);
+  return {mesh:ms,redraw,mat:m,canvas:cv};
+}
+function path(pts,k){const n=pts.length-1;if(k<=0)return pts[0].clone();if(k>=n)return pts[n].clone();
+  const i=Math.floor(k),f=k-i,e=f<.5?2*f*f:1-(-2*f+2)**2/2;return pts[i].clone().lerp(pts[i+1],e)}
+// kap: prof = dış duvar [[r,y],...] dipten ağza; sıvı seviyesi ve girdap çukuru ayarlanır
+function vessel(prof,o={}){
+  const t=o.t??0.006,g=new THREE.Group();
+  const body=new THREE.Mesh(LA(prof,o.seg||40),o.mat||glassMat({opacity:o.opacity??0.3}));body.renderOrder=2;g.add(body);
+  const liqMat=new THREE.MeshStandardMaterial({color:o.col??0x8fb6ff,transparent:true,opacity:o.liqOpacity??0.85,roughness:.15,side:THREE.DoubleSide});
+  const liq=new THREE.Mesh(new THREE.BufferGeometry(),liqMat);liq.renderOrder=1;g.add(liq);
+  const rIn=y=>{if(y<=prof[0][1])return 0.001;for(let i=1;i<prof.length;i++){if(y<=prof[i][1]){const a=prof[i-1],b=prof[i],f=(y-a[1])/Math.max(1e-6,b[1]-a[1]);return Math.max(0.001,a[0]+(b[0]-a[0])*f-t)}}return Math.max(0.001,prof[prof.length-1][0]-t)};
+  const y0=prof[0][1]+t;let key='';
+  function set(level,depth=0){const k=level.toFixed(4)+'|'+depth.toFixed(4);if(k===key)return;key=k;
+    if(level<=y0+0.002){liq.visible=false;return}liq.visible=true;
+    const hw=level+depth*0.5,Rw=rIn(hw),pts=[V2(0.001,y0)];
+    for(let i=1;i<=14;i++){const y=y0+(hw-y0)*i/14;pts.push(V2(rIn(y),y))}
+    for(let i=1;i<=10;i++){const r=Rw*(1-i/10);pts.push(V2(Math.max(r,0.001),Math.max(y0+0.002,level+depth*((r/Rw)**2-0.5))))}
+    liq.geometry.dispose();liq.geometry=new THREE.LatheGeometry(pts,28)}
+  return {g,body,liq,set,rIn};
+}
+// 1,5 mL mikrotüp (orijin uçta, boy 0.47 × s)
+function microtube(s=1,o={}){
+  const v=vessel([[0.004,0],[0.02,0.02],[0.05,0.17],[0.058,0.2],[0.058,0.44],[0.072,0.45],[0.072,0.47],[0.06,0.47]],{col:o.col??0x8fb6ff,opacity:0.34});
+  const pivot=new THREE.Group();pivot.position.set(-0.078,0.47,0);v.g.add(pivot);
+  const cm=new THREE.MeshPhysicalMaterial({color:o.cap??0xf1f4fa,roughness:.2,transparent:true,opacity:.85});
+  const c1=new THREE.Mesh(CY(0.07,0.07,0.024,28),cm);c1.position.set(0.078,0.014,0);pivot.add(c1);
+  const c2=new THREE.Mesh(CY(0.055,0.053,0.035,24),cm);c2.position.set(0.078,-0.012,0);pivot.add(c2);
+  const c3=new THREE.Mesh(BX(0.03,0.012,0.03),cm);c3.position.set(0,0.004,0);pivot.add(c3);
+  v.g.scale.setScalar(s);v.cap=pivot;v.setCap=k=>pivot.rotation.z=k*2;v.set(o.level??0.25);
+  return v;
+}
+const S={tab:'parts',sel:1,cur:0,doneSteps:new Set(),pspeed:1,ic:false};
+const uyari=$('#uyari');function warn(t){if(t){if(uyari.textContent!==t)uyari.textContent=t;uyari.hidden=false}else uyari.hidden=true}
+
+/* ---------- Animasyon ---------- */
+let runId=0,seq=0;const anims=[];
+const ease=k=>k<.5?2*k*k:1-(-2*k+2)**2/2;
+function tw(ms,fn){const id=runId;return new Promise(res=>anims.push({id,ms:Math.max(1,ms/S.pspeed),fn,res,t0:performance.now()}))}
+function runAnims(now){for(let i=anims.length-1;i>=0;i--){const a=anims[i];
+  if(a.id!==runId){anims.splice(i,1);a.res(false);continue}
+  const k=Math.min(1,(now-a.t0)/a.ms);a.fn&&a.fn(ease(k));if(k>=1){anims.splice(i,1);a.res(true)}}}
+const tween=(key,to,ms)=>{const from=S[key];return tw(ms,k=>S[key]=from+(to-from)*k)};
+// art arda: seqRun([()=>tween(..), ...]) — biri iptal olursa durur
+async function chain(...fs){for(const f of fs){if(!await f())return false}return true}
+
+/* ====================== CİHAZ ====================== */
+sceneScale(1.0);
+const PARTS={
+  1:{ad:'Göz mercekleri',yazi:'Baktığın iki mercek. Görüntüyü 10 kat daha büyütür.',ek:'Aralarındaki mesafeyi gözlerine göre ayarla; tek bir daire görmelisin. Gözlüksüz bakmak daha rahattır, odak farkını ince ayar karşılar.',at:V3(0.12,1.45,0.32)},
+  2:{ad:'Objektif revolveri',yazi:'Dört objektifin takılı olduğu dönen disk: 4× (kırmızı), 10× (sarı), 40× (mavi), 100× (beyaz, yağlı).',ek:'Objektif değiştirirken diski tut, objektiflerin kendisinden çevirme. Tık sesiyle yerine oturmalı.',at:V3(0.16,1.0,0.12)},
+  3:{ad:'Tabla ve klipsler',yazi:'Preparatın konduğu düz tabla. Klipsler lamı sabitler; yandaki düğmelerle lamı ileri-geri, sağa-sola kaydırırsın.',ek:'Burada göz merceği görüntüsünü sürükleyerek de lamı kaydırabilirsin.',at:()=>V3(0.27,stageG.position.y+0.03,0.25)},
+  4:{ad:'Kaba ve ince ayar',yazi:'Büyük düğme (kaba ayar) tablayı hızlıca, küçük düğme (ince ayar) çok az yukarı aşağı oynatır. Odak böyle yapılır.',ek:'40× ve 100×\'te sadece ince ayarı kullan.',at:V3(0.2,0.55,-0.25)},
+  5:{ad:'Kondansör ve diyafram',yazi:'Tablanın altındaki mercek ışığı preparata toplar. Diyafram açıklığı kontrastı ayarlar: kısınca hücreler daha belirgin ama görüntü daha karanlık olur.',ek:'Boyasız, şeffaf hücrelerde diyaframı biraz kısmak kenarları belirginleştirir.',at:()=>V3(0.08,stageG.position.y-0.09,0.15)},
+  6:{ad:'Işık kaynağı ve ayar düğmesi',yazi:'Tabandaki lamba. Yandaki düğmeyle parlaklığı ayarlarsın; büyük objektifte daha fazla ışık gerekir.',ek:'Lambayı yüksek parlaklıkta açıp kapatma; önce kıs, sonra kapat. Ömrü uzar.',at:V3(0.38,0.1,0.15)}
+};
+Object.assign(S,{obj:4,coarse:0.4,fine:0,light:0.55,oil:false,on:true,slide:3,px:0,py:0,rot:0});
+const ZF=0.62,AXZ=0.15;
+const OBJS=[[4,0xd33b3b],[10,0xf2b84b],[40,0x3a9bd8],[100,0xf4f5f7]];
+
+// --- gövde ---
+const body=mat(0xeef0f4,{roughness:.38}),dark=mat(0x2c313c,{roughness:.5});
+tag(M(RB(0.7,0.12,0.9,0.04),mat(0xeef0f4,{roughness:.38}),0,0.06,0.05),6);
+const lampMat=new THREE.MeshStandardMaterial({color:0xfff3d0,emissive:0xfff0c0,emissiveIntensity:0,roughness:.2});lampMat.userData.noGlow=true;
+tag(M(CY(0.06,0.065,0.02,28),lampMat,0,0.13,AXZ),6);
+const dialG=G(0.355,0.07,AXZ);tag(M(CY(0.045,0.045,0.03,24),mat(0x2a2e36),0,0,0,dialG),6).rotation.z=Math.PI/2;
+tag(M(RB(0.18,1.06,0.22,0.05),mat(0xeef0f4,{roughness:.38}),0,0.6,-0.28),4);
+tag(M(RB(0.2,0.16,0.5,0.04),mat(0xeef0f4,{roughness:.38}),0,1.13,-0.08),2);
+// kafa ve göz mercekleri
+tag(M(RB(0.3,0.14,0.26,0.04),mat(0x2c313c,{roughness:.5}),0,1.22,0.06),1);
+for(const x of [-0.065,0.065]){const t=tag(M(CY(0.034,0.034,0.24,20),mat(0x2c313c,{roughness:.5}),x,1.34,0.2),1);t.rotation.x=-0.75;
+  const e=tag(M(CY(0.04,0.04,0.06,20),mat(0x15171c,{roughness:.6}),x,1.43,0.29),1);e.rotation.x=-0.75}
+// revolver ve objektifler
+const nose=G(0,1.03,0.07);nose.rotation.x=-0.32;
+tag(M(CY(0.13,0.13,0.05,32),mat(0xc9ced6,{metalness:.6,roughness:.3}),0,0,0,nose),2);
+const turret=G(0,-0.03,0,nose);
+OBJS.forEach(([mg,c],i)=>{const a=i*Math.PI/2;const og=G(Math.sin(a)*0.075,0,Math.cos(a)*0.075,turret);og.rotation.x=Math.cos(a)*0.32;og.rotation.z=-Math.sin(a)*0.32;
+  const len=0.12+(i===3?0.01:0);tag(M(CY(0.026,0.03,len,20),mat(0xd5d9df,{metalness:.7,roughness:.25}),0,-len/2,0,og),2);
+  tag(M(CY(0.0305,0.0305,0.012,20),mat(c,{roughness:.4}),0,-len*0.35,0,og),2);
+  tag(M(CY(0.012,0.018,0.02,16),mat(0x15171c),0,-len-0.01,0,og),2)});
+// tabla
+const stageG=G(0,0,0);
+tag(M(RB(0.5,0.03,0.42,0.012),mat(0x2c313c,{roughness:.5}),0,0,AXZ,stageG),3);
+M(CY(0.025,0.025,0.032,20),mat(0x0b0d12),0,0.002,AXZ,stageG);
+for(const x of [-0.12,0.12])tag(M(BX(0.03,0.006,0.13),mat(0xb8c0ca,{metalness:.7,roughness:.3}),x,0.018,AXZ+0.04,stageG),3);
+tag(M(CY(0.02,0.02,0.1,14),mat(0x2a2e36),0.24,-0.06,AXZ+0.12,stageG),3);tag(M(CY(0.028,0.028,0.03,16),mat(0x2a2e36),0.24,-0.1,AXZ+0.12,stageG),3);
+const cond=tag(M(CY(0.05,0.04,0.08,24),mat(0x9aa1ab,{metalness:.5,roughness:.35}),0,-0.07,AXZ,stageG),5);
+tag(M(BX(0.09,0.008,0.01),mat(0x2a2e36),0.07,-0.06,AXZ+0.04,stageG),5);
+tag(M(BX(0.12,0.05,0.18),mat(0xd9dde4,{roughness:.4}),0,-0.03,-0.13,stageG),3);
+// ayar düğmeleri
+const kn=[];for(const s of [-1,1]){const c=G(s*0.13,0.55,-0.25);const a=tag(M(CY(0.085,0.085,0.045,32),mat(0x2a2e36,{roughness:.5}),0,0,0,c),4);a.rotation.z=Math.PI/2;
+  const f=tag(M(CY(0.05,0.05,0.03,24),mat(0x3d4350,{roughness:.5}),s*0.035,0,0,c),4);f.rotation.z=Math.PI/2;kn.push(c)}
+// lam (hemositometre)
+const slideG=G(0,0,0,scene);
+M(BX(0.26,0.012,0.09),glassMat({opacity:.45,color:0xdff4ff}),0,0.006,0,slideG);
+M(BX(0.08,0.004,0.07),glassMat({opacity:.6,color:0xf0fbff}),0,0.014,0,slideG);
+M(BX(0.03,0.002,0.03),new THREE.MeshBasicMaterial({color:0x8fa8c8,transparent:true,opacity:.6}),0,0.0125,0,slideG);
+const box=G(0.75,0,0.55,useG);M(RB(0.32,0.05,0.18,0.01),mat(0x3a7bd5),0,0.025,0,box);
+
+// --- göz merceği görüntüsü ---
+const ecv=$('#eyecv'),ec=ecv.getContext('2d'),off=document.createElement('canvas');off.width=off.height=420;const oc=off.getContext('2d');
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const CELLS=[];for(let i=0;i<260;i++){const x=(rnd()-0.5)*2.6,y=(rnd()-0.5)*2.6;CELLS.push({x,y,r:0.0065+rnd()*0.003,d:rnd()<0.14,ph:rnd()*6})}
+function zNow(){return S.coarse+S.fine*0.03}
+function blurPx(){const K={4:110,10:280,40:1100,100:2600}[S.obj];let b=Math.abs(zNow()-ZF)*K;if(S.obj===100&&!S.oil)b+=7;return b}
+function drawEye(){
+  const W=420,R=W/2,fov=18/S.obj,ppm=W/fov,b=blurPx();
+  const scale=1/(1+b/3),w=Math.max(24,Math.round(W*scale));
+  oc.setTransform(1,0,0,1,0,0);oc.clearRect(0,0,W,W);oc.save();oc.scale(w/W,w/W);
+  const L=S.on&&S.slide>2.95?S.light:S.on?S.light:0;const dim=(S.obj===100&&!S.oil?0.45:1)*Math.min(1.2,L*{4:1.6,10:1.4,40:1.0,100:0.75}[S.obj]);
+  const bgv=Math.round(clamp(dim,0,1)*235);oc.fillStyle=`rgb(${bgv},${Math.round(bgv*0.97)},${Math.round(bgv*0.9)})`;oc.fillRect(0,0,W,W);
+  if(S.slide>2.95&&dim>0.02){
+    oc.translate(R,R);oc.scale(ppm,ppm);oc.translate(-S.px,-S.py);
+    const lw=px=>px/ppm;
+    oc.strokeStyle=`rgba(40,50,70,${0.55*clamp(dim,0,1)})`;
+    // büyük 1 mm kareler
+    oc.lineWidth=lw(2.4);for(let v=-1.5;v<=1.5;v+=1){oc.beginPath();oc.moveTo(v,-1.5);oc.lineTo(v,1.5);oc.moveTo(-1.5,v);oc.lineTo(1.5,v);oc.stroke()}
+    oc.lineWidth=lw(1.2);
+    for(let v=-0.5;v<=0.5001;v+=0.2){oc.beginPath();oc.moveTo(v,-0.5);oc.lineTo(v,0.5);oc.moveTo(-0.5,v);oc.lineTo(0.5,v);oc.stroke()}
+    for(const cx of [-1,1])for(const cy of [-1,1])for(let v=-0.5;v<=0.5001;v+=0.25){oc.beginPath();oc.moveTo(cx+v,cy-0.5);oc.lineTo(cx+v,cy+0.5);oc.moveTo(cx-0.5,cy+v);oc.lineTo(cx+0.5,cy+v);oc.stroke()}
+    if(ppm>250){oc.lineWidth=lw(0.6);for(let v=-0.5;v<=0.5001;v+=0.05){oc.beginPath();oc.moveTo(v,-0.5);oc.lineTo(v,0.5);oc.moveTo(-0.5,v);oc.lineTo(0.5,v);oc.stroke()}}
+    for(const c of CELLS){if(Math.abs(c.x-S.px)>fov&&Math.abs(c.y-S.py)>fov)continue;
+      oc.beginPath();oc.arc(c.x,c.y,c.r,0,7);
+      if(c.d){oc.fillStyle=`rgba(40,70,190,${0.85*clamp(dim,0.2,1)})`;oc.fill()}
+      else{oc.fillStyle=`rgba(255,255,250,${0.55*clamp(dim,0.2,1)})`;oc.fill();oc.lineWidth=c.r*0.35;oc.strokeStyle=`rgba(40,40,50,${0.7*clamp(dim,0.2,1)})`;oc.stroke()}}
+  }
+  oc.restore();
+  ec.setTransform(1,0,0,1,0,0);ec.clearRect(0,0,W,W);ec.save();ec.beginPath();ec.arc(R,R,R,0,7);ec.clip();
+  ec.imageSmoothingEnabled=true;ec.drawImage(off,0,0,w,w,0,0,W,W);
+  if(dim>1){ec.fillStyle=`rgba(255,255,255,${Math.min(0.7,(dim-1)*1.5)})`;ec.fillRect(0,0,W,W)}
+  const g=ec.createRadialGradient(R,R,R*0.7,R,R,R);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.55)');ec.fillStyle=g;ec.fillRect(0,0,W,W);
+  ec.restore();
+}
+// sürükleyerek lamı kaydır
+{let dr=null;const el=$('#eye');
+  el.addEventListener('pointerdown',e=>{dr={x:e.clientX,y:e.clientY,px:S.px,py:S.py};el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{if(!dr)return;const fov=18/S.obj,k=fov/el.clientWidth;S.px=clamp(dr.px-(e.clientX-dr.x)*k,-1.4,1.4);S.py=clamp(dr.py-(e.clientY-dr.y)*k,-1.4,1.4)});
+  el.addEventListener('pointerup',()=>dr=null);el.addEventListener('pointercancel',()=>dr=null);}
+
+// --- Dene ---
+function segSync(id,val){$('#'+id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===String(val))))}
+$('#obj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.obj=+b.dataset.v;D.sync()});
+$('#kaba').addEventListener('input',e=>{S.coarse=+e.target.value/100;D.sync()});
+$('#ince').addEventListener('input',e=>{S.fine=+e.target.value/100;D.sync()});
+$('#isik').addEventListener('input',e=>{S.light=+e.target.value/100;D.sync()});
+$('#yag').addEventListener('change',e=>{S.oil=e.target.checked;D.sync()});
+const crash=()=>S.obj>=40&&zNow()>ZF+0.035;
+function focusTxt(){const b=blurPx();return b<1.2?'Net':b<4?'Hafif bulanık':'Bulanık'}
+function note(){if(crash())return 'Objektif lama çarptı! 40× ve 100×\'te kaba ayarı kullanma; tablayı indir.';
+  if(S.obj===100&&!S.oil)return '100× objektif yağ ister: yağsız görüntü karanlık ve bulanık. Kutuyu işaretle.';
+  if(S.light<0.12)return 'Işık çok az. Işık düğmesini aç.';
+  const b=blurPx();if(b>=4)return S.obj<=10?'Bulanık: kaba ayarla tablayı oynatıp netleştir.':'Bulanık: sadece ince ayarı çevir.';
+  if(b>=1.2)return 'Neredeyse net: ince ayarla son dokunuşu yap.';
+  if(S.obj===4)return 'Net. 4×\'te bütün ızgarayı görürsün; sayacağın kareyi ortaya getir.';
+  if(S.obj===10)return 'Net. 10× hücre saymak için idealdir: mavi olanlar ölü, parlaklar canlı.';
+  return 'Net. Büyük objektifte tek tek hücrelerin şeklini görürsün.'}
+
+const STEPS=[
+  {ad:'Işığı aç',yazi:'Işık düğmesi kısıkken mikroskobu aç, sonra parlaklığı orta seviyeye getir.',s:{on:false,light:0,obj:4,coarse:0.3,fine:0,slide:0,oil:false,px:0.05,py:0.05}},
+  {ad:'4× objektifi seç',yazi:'Revolveri çevirerek en küçük objektifi (4×, kırmızı halka) ışık yoluna getir. Tık sesiyle oturmalı.',s:{on:true,light:0.55,obj:40,coarse:0.3,fine:0,slide:0,oil:false,px:0.05,py:0.05}},
+  {ad:'Lamı tablaya koy',yazi:'Hemositometreyi lamel üstte olacak şekilde tablaya koy ve klipslerle sabitle; sayım alanını ışık deliğinin üstüne getir.',s:{on:true,light:0.55,obj:4,coarse:0.3,fine:0,slide:0,oil:false,px:0.05,py:0.05}},
+  {ad:'Kaba ayarla odakla',yazi:'Göz merceğinden bakarak kaba ayarı çevir; ızgara çizgileri belirince dur ve ince ayarla netleştir.',s:{on:true,light:0.55,obj:4,coarse:0.3,fine:0,slide:3,oil:false,px:0.05,py:0.05}},
+  {ad:'Büyüt: 10×, sonra 40×',yazi:'Saymak istediğin kareyi ortala, 10×\'e geç. Daha yakından bakmak için 40×\'e geç ve sadece ince ayarı kullan.',s:{on:true,light:0.55,obj:4,coarse:ZF,fine:0.06,slide:3,oil:false,px:0.05,py:0.05}},
+  {ad:'Bitince kapat',yazi:'4×\'e dön, tablayı indir, lamı al. Işığı kısıp kapat.',s:{on:true,light:0.7,obj:40,coarse:ZF,fine:0,slide:3,oil:false,px:-0.38,py:-0.38}}
+];
+STEPS[0].run=()=>chain(()=>{S.on=true;return tw(400)},()=>tween('light',0.55,1500));
+STEPS[1].run=()=>chain(()=>tw(400),()=>{S.obj=10;return tw(500)},()=>{S.obj=4;return tw(800)});
+STEPS[2].run=()=>tween('slide',3,2600);
+STEPS[3].run=()=>chain(()=>tween('coarse',ZF+0.0036,2200),()=>tween('fine',-0.12,1400),()=>tw(500));
+STEPS[4].run=()=>chain(()=>tween('px',-0.38,900),()=>tween('py',-0.38,900),()=>{S.obj=10;return tw(1400)},()=>{S.obj=40;return tw(900)},()=>tween('fine',0,1500),()=>tween('light',0.7,700),()=>tw(800));
+STEPS[5].run=()=>chain(()=>{S.obj=4;return tw(700)},()=>tween('coarse',0.3,1500),()=>tween('slide',0,2200),()=>tween('light',0,1000),()=>{S.on=false;return tw(400)});
+
+const VIEWS={
+  parts:{p:V3(1.65,1.55,2.3),t:V3(0.1,0.75,0)},
+  use:{p:V3(1.7,1.5,2.5),t:V3(0.3,0.7,0.1)},
+  s0:{p:V3(1.1,0.6,1.3),t:V3(0.25,0.15,0.1)},
+  s1:{p:V3(0.9,1.2,1.4),t:V3(0,0.95,0.1)},
+  s2:{p:V3(1.2,1.3,1.7),t:V3(0.3,0.65,0.2)},
+  s3:{p:V3(1.4,0.8,1.2),t:V3(0,0.6,0)},
+  s4:{p:V3(0.9,1.25,1.3),t:V3(0,0.85,0.1)},
+  s5:{p:V3(1.7,1.5,2.5),t:V3(0.3,0.7,0.1)}
+};
+const SP=[V3(0.75,0.06,0.55),V3(0.7,0.95,0.7),V3(0.15,0.95,AXZ+0.02),V3(-0.03,0,AXZ+0.02)];
+let eyeKey='';
+const D={
+  applyStart(s){Object.assign(S,s)},
+  onParts(){Object.assign(S,{obj:4,coarse:ZF+0.01,fine:-0.02,light:0.55,oil:false,on:true,slide:3,px:0,py:0})},
+  sync(){segSync('obj',S.obj);
+    const sv=(id,v,t)=>{const el=$('#'+id);if(+el.value!==v&&document.activeElement!==el)el.value=v;$('#'+id+'-v').textContent=t??v};
+    sv('kaba',Math.round(S.coarse*100));sv('ince',Math.round(S.fine*100));sv('isik',Math.round(S.light*100));$('#yag').checked=S.oil;
+    const n=note();if($('#dene-not').textContent!==n)$('#dene-not').textContent=n},
+  readout(){return[['Büyütme',(S.obj*10)+'×'],['Görüş alanı',(18/S.obj).toLocaleString('tr-TR',{maximumFractionDigits:2})+' mm'],['Odak',S.slide>2.95?focusTxt():'—'],['Işık','%'+Math.round(S.light*100)]]},
+  update(dt,now){
+    let z=zNow();if(crash())z=ZF+0.035;
+    const sy=0.79+(z-ZF)*0.3;stageG.position.y=sy;
+    // lam tablayla birlikte
+    if(S.slide>2.95){slideG.position.set(-0.03-S.px*0.02,sy+0.016,AXZ+0.02-S.py*0.02)}else{const p=path(SP,S.slide);if(S.slide>2)p.y+= (sy+0.016)*(S.slide-2);slideG.position.copy(p)}
+    S.rot=approach(S.rot,OBJS.findIndex(o=>o[0]===S.obj)*-Math.PI/2,10,dt);turret.rotation.y=S.rot;
+    lampMat.emissiveIntensity=S.on?S.light*2:0;dialG.rotation.x=S.light*4;
+    kn.forEach(k=>k.rotation.x=S.coarse*8+S.fine*2);
+    const k=[S.obj,zNow().toFixed(4),S.light.toFixed(3),S.oil,S.on,S.slide>2.95,S.px.toFixed(4),S.py.toFixed(4)].join();
+    if(k!==eyeKey){eyeKey=k;drawEye()}
+    const ek=S.slide<2.95?'Tablada lam yok.':!S.on||S.light<0.02?'Işık kapalı.':crash()?'Çarptı!':`${S.obj*10}× · ${focusTxt()} · sürükleyerek kaydır`;
+    if($('#eye-k').textContent!==ek)$('#eye-k').textContent=ek;
+    warn(crash()?'Objektif lama çarptı: tablayı indir':'');
+  }
+};
+/* ==================================================== */
+
+/* ---------- Kamera ---------- */
+let cam=null;
+function fit(v){const a=camera.aspect,k=a<1.25?Math.pow(1.25/a,0.75):1;return{p:v.t.clone().add(v.p.clone().sub(v.t).multiplyScalar(k)),t:v.t.clone()}}
+function goView(name,instant){const v=fit(VIEWS[name]||VIEWS.use);
+  if(instant){camera.position.copy(v.p);controls.target.copy(v.t);cam=null;return}
+  cam={p0:camera.position.clone(),t0:controls.target.clone(),p1:v.p,t1:v.t,s:performance.now(),ms:900}}
+controls.addEventListener('start',()=>{cam=null});
+
+/* ---------- Etiketler ---------- */
+const tagsEl=$('#tags');const hsEls={};
+for(const p in PARTS){const b=document.createElement('button');b.type='button';b.className='hs';
+  b.innerHTML=`<i>${p}</i><span>${PARTS[p].ad}</span>`;b.setAttribute('aria-label',PARTS[p].ad);
+  b.addEventListener('click',()=>select(+p));tagsEl.appendChild(b);hsEls[p]=b}
+const pv=new THREE.Vector3();
+function place(el,v){pv.copy(typeof v==='function'?v():v).project(camera);const w=stage.clientWidth,h=stage.clientHeight;
+  if(pv.z>1||pv.z<-1){el.style.visibility='hidden';return}
+  el.style.visibility='';el.style.left=((pv.x+1)/2*w)+'px';el.style.top=((1-pv.y)/2*h)+'px'}
+
+/* ---------- Seçim ---------- */
+const plist=$('#plist');
+for(const p in PARTS){const b=document.createElement('button');b.type='button';b.dataset.p=p;
+  b.innerHTML=`<span class="no">${p}</span>${PARTS[p].ad}`;b.addEventListener('click',()=>select(+p));plist.appendChild(b)}
+const glow=new THREE.Color(0xf2b84b),black=new THREE.Color(0);
+function select(p){if(p)S.sel=p;
+  for(const k in partMeshes)for(const m of partMeshes[k]){const ma=m.material;if(!ma||!ma.emissive||ma.userData.noGlow)continue;
+    ma.emissive.copy(+k===p?glow:black);ma.emissiveIntensity=+k===p?(PARTS[k].big?.05:.13):0}
+  for(const k in hsEls)hsEls[k].classList.toggle('on',+k===p);
+  plist.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===p)));
+  if(p){$('#p-ad').textContent=p+'. '+PARTS[p].ad;$('#p-yazi').textContent=PARTS[p].yazi;$('#p-ek').textContent=PARTS[p].ek;D.onSelect&&D.onSelect(p)}
+}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();let down=null;
+renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY}});
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>6||S.tab!=='parts')return;
+  const r=renderer.domElement.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mv,camera);
+  for(const h of ray.intersectObjects(dev.children,true)){let o=h.object;while(o&&!o.userData.part)o=o.parent;if(o&&o.visible){select(o.userData.part);break}}
+});
+
+/* ---------- Kullanım paneli ---------- */
+const stepsEl=$('#steps');
+STEPS.forEach((s,i)=>{const li=document.createElement('li');li.innerHTML=`<button type="button" data-i="${i}"><span class="no">${i+1}</span>${s.ad}</button>`;stepsEl.appendChild(li)});
+stepsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+function renderSteps(){stepsEl.querySelectorAll('button').forEach((b,i)=>{
+    if(i===S.cur)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+    const d=S.doneSteps.has(i)&&i!==S.cur;b.classList.toggle('ok',d);b.querySelector('.no').textContent=d?'✓':i+1});
+  document.body.dataset.done=[...S.doneSteps].join(',');
+  $('#sdesc').textContent=STEPS[S.cur].yazi;
+  $('#pill').innerHTML=`<b>Adım ${S.cur+1}/${STEPS.length}</b>${STEPS[S.cur].ad}`;
+  $('#onceki').disabled=S.cur===0;$('#sonraki').disabled=S.cur===STEPS.length-1;}
+function follow(){if($('#takip').checked)goView('s'+S.cur)}
+function go(i){seq++;runId++;S.cur=i;D.applyStart(STEPS[i].s||{},i);renderSteps();follow()}
+async function playStep(i){runId++;S.cur=i;D.applyStart(STEPS[i].s||{},i);renderSteps();follow();
+  if(!await tw(350))return false;const ok=await STEPS[i].run();if(ok){S.doneSteps.add(i);renderSteps()}return ok}
+$('#oynat').addEventListener('click',()=>{seq++;playStep(S.cur)});
+$('#onceki').addEventListener('click',()=>S.cur>0&&go(S.cur-1));
+$('#sonraki').addEventListener('click',()=>S.cur<STEPS.length-1&&go(S.cur+1));
+$('#bastan').addEventListener('click',()=>{S.doneSteps.clear();go(0);if(!$('#takip').checked)goView('use')});
+$('#tumu').addEventListener('click',async()=>{const s=++seq;S.doneSteps.clear();
+  for(let i=0;i<STEPS.length;i++){if(s!==seq)return;const ok=await playStep(i);if(!ok||s!==seq)return;if(!await tw(500))return}
+  if($('#takip').checked)goView('use')});
+$('#phiz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.pspeed=+b.dataset.v;
+  $('#phiz').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+
+/* ---------- Sekmeler ---------- */
+function setTab(t){S.tab=t;seq++;runId++;warn('');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
+  const use=t==='use';
+  for(const id of ['t-parts','t-dene','t-nasil'])$('#'+id).hidden=use;
+  for(const id of ['t-use','t-iyi'])$('#'+id).hidden=!use;
+  useG.visible=use;$('#pill').hidden=!use;
+  for(const k in hsEls)hsEls[k].hidden=use;
+  $('#hint').textContent=use?'Sürükle: döndür · İki parmak / tekerlek: yakınlaştır':'Sürükle: döndür · İki parmak / tekerlek: yakınlaştır · Numaraya dokun: açıklama';
+  if(use){select(0);D.onUse&&D.onUse();D.applyStart(STEPS[S.cur].s||{},S.cur);renderSteps();goView('use')}
+  else{D.onParts();select(S.sel);D.sync();goView('parts')}}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+$('#sifirla').addEventListener('click',()=>goView(S.tab==='use'?'use':'parts'));
+if(D.ic){const ib=$('#ic');ib.hidden=false;ib.addEventListener('click',()=>{S.ic=!S.ic;ib.setAttribute('aria-pressed',String(S.ic));D.ic(S.ic)})}
+
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);resize();
+
+/* ---------- Döngü ---------- */
+const roEl=$('#readout');let roTxt='',syncT=0;
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  runAnims(now);
+  D.update(dt,now);
+  if(cam){const k=ease(Math.min(1,(now-cam.s)/cam.ms));camera.position.lerpVectors(cam.p0,cam.p1,k);controls.target.lerpVectors(cam.t0,cam.t1,k);if(k>=1)cam=null}
+  controls.update();
+  const ro=D.readout();const t=ro.map(r=>r.join(':')).join('|');
+  if(t!==roTxt){roTxt=t;roEl.innerHTML=ro.map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}
+  syncT+=dt;if(syncT>0.25&&S.tab==='parts'){syncT=0;D.sync()}
+  if(S.tab==='parts')for(const p in PARTS)place(hsEls[p],PARTS[p].at);
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+D.onParts();select(1);D.sync();goView('parts',true);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
