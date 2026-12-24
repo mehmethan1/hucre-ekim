@@ -30,6 +30,26 @@
 .tile .st{margin-top:8px;display:flex;flex-direction:column;gap:4px}
 .st .row{font-size:.84rem;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .arrow{color:var(--muted);font-size:1.3rem}
+.bolum{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.bolum-bas{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bolum-bas a{font-size:.84rem;color:var(--muted)}
+.gpl{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.gpl-ust{display:flex;gap:14px;align-items:center}
+.gpl p{font-size:.92rem;color:var(--muted)}
+.gpl dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gpl dl div{background:var(--surface-2);border-radius:10px;padding:8px 10px}
+.gpl dt{font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.gpl dd{margin:2px 0 0;font-size:.86rem;font-weight:500}
+.git{align-self:flex-start;color:var(--accent);font-weight:600;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.git:hover{text-decoration-thickness:4px}
+.liste{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 16px}
+.liste a{display:block;padding:14px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}
+.liste a:first-child{border-top:0}
+.liste strong{font-weight:600;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--accent) 45%,transparent);text-decoration-thickness:2px;text-underline-offset:4px}
+.liste a:hover strong{text-decoration-color:var(--accent);text-decoration-thickness:3px}
+.liste span{display:block;margin-top:4px;font-size:.88rem;color:var(--muted)}
+.liste a:focus-visible,.git:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+@media (max-width:340px){.gpl dl{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -57,6 +77,38 @@
       <span class="arrow" aria-hidden="true">›</span>
     </a>
   </nav>
+
+  <section class="bolum" aria-labelledby="gpl-bas">
+    <div class="bolum-bas"><h2 id="gpl-bas">Golden Pipette Lab</h2></div>
+    <div class="gpl">
+      <div class="gpl-ust">
+        <span class="ico" style="background:color-mix(in srgb,var(--c4) 16%,transparent);color:var(--c4)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></span>
+        <p>Laboratuvar cihazları ve temel deneyler, üç boyutlu. Modeli çevir, parçaların ne işe yaradığını gör, kullanımı adım adım izle.</p>
+      </div>
+      <dl>
+        <div><dt>İçerik</dt><dd>75+ cihaz, 7 deney</dd></div>
+        <div><dt>Nerede</dt><dd>Tarayıcıda</dd></div>
+        <div><dt>Dil</dt><dd>Türkçe, İngilizce</dd></div>
+      </dl>
+      <a class="git" href="https://3dlab.goldenpipette.com/?lang=tr" target="_blank" rel="noopener">3dlab.goldenpipette.com'u aç ↗</a>
+    </div>
+  </section>
+
+  <section class="bolum" aria-labelledby="arac-bas">
+    <div class="bolum-bas"><h2 id="arac-bas">Diğer araçlar</h2><a href="https://hancergen.com/" target="_blank" rel="noopener">HançerGen ↗</a></div>
+    <div class="liste">
+      <a href="https://hancergen.com/araclar/jel-yukleme/" target="_blank" rel="noopener"><strong>Jel yükleme reçetesi</strong><span>Protein tayininden derişimi bul, her kuyuya ne koyacağını çıkar.</span></a>
+      <a href="https://hancergen.com/araclar/saflik-esitleme/" target="_blank" rel="noopener"><strong>Saflık ve eşitleme</strong><span>A260/A280 ve A260/A230 oranlarına bak, örnekleri aynı miktara getir.</span></a>
+      <a href="https://hancergen.com/araclar/hizalama-ozeti/" target="_blank" rel="noopener"><strong>Hizalama özeti</strong><span>FASTA, PHYLIP ya da NEXUS hizalamasından değişken sütunlar, haplotipler, çeşitlilik ve ikili uzaklıklar.</span></a>
+      <a href="https://hancergen.com/araclar/bicim-donusturucu/" target="_blank" rel="noopener"><strong>Biçim dönüştürücü ve ad düzenleyici</strong><span>Hizalamayı FASTA, PHYLIP ve NEXUS arasında çevir, ağaç programlarının kabul etmediği adları düzelt.</span></a>
+      <a href="https://hancergen.com/araclar/kodon-ceviri/" target="_blank" rel="noopener"><strong>Kodon denetimi ve çeviri</strong><span>Okuma çerçevesi ve durdurma kodonları, amino asit çevirisi, eş anlamlı / eş anlamlı olmayan değişimler.</span></a>
+      <a href="https://hancergen.com/araclar/cozelti/" target="_blank" rel="noopener"><strong>Çözelti hazırlama ve seyreltme</strong><span>Ne kadar tartacağını, seyreltmede ne kadar stok alacağını bul.</span></a>
+      <a href="https://hancergen.com/araclar/pcr-karisimi/" target="_blank" rel="noopener"><strong>PCR karışımı hesaplayıcı</strong><span>Tepkimeler için ana karışıma her stoktan ne kadar koyacağını bul.</span></a>
+      <a href="https://hancergen.com/araclar/seri-seyreltme/" target="_blank" rel="noopener"><strong>Seri seyreltme ve CFU/mL</strong><span>Seyreltme serisini planla, plak sayımından CFU/mL bul.</span></a>
+      <a href="https://hancergen.com/araclar/hemositometre/" target="_blank" rel="noopener"><strong>Hücre sayımı ve ekim</strong><span>Hemositometre sayımından hücre/mL ve canlılık, ekim hacimleri.</span></a>
+      <a href="https://hancergen.com/araclar/titrasyon-verim/" target="_blank" rel="noopener"><strong>Titrasyon, yüzde hata ve verim</strong><span>Titrasyondan derişim, yüzde hata, sınırlayıcı tepken ve yüzde verim.</span></a>
+    </div>
+  </section>
 
   <p class="muted small">Kayıtlar bu telefonun tarayıcısında tutulur.</p>
 </div>
